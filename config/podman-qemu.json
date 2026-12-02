@@ -1,0 +1,100 @@
+{
+ "ConfigPath": {
+  "Path": "/Users/tomdowjr/.local/config/containers/podman/machine/qemu/podman-qemu.json"
+ },
+ "CmdLine": [
+  "/opt/local/bin/qemu-system-x86_64",
+  "-machine",
+  "q35,accel=hvf:tcg",
+  "-cpu",
+  "host",
+  "-m",
+  "2048",
+  "-smp",
+  "4",
+  "-fw_cfg",
+  "name=opt/com.coreos/config,file=/Users/tomdowjr/.local/config/containers/podman/machine/qemu/podman-qemu.ign",
+  "-qmp",
+  "unix:/var/folders/_7/jgl83rq53398mhq218ghz8w40000gn/T/podman/qmp_podman-qemu.sock,server=on,wait=off",
+  "-netdev",
+  "socket,id=vlan,fd=3",
+  "-device",
+  "virtio-net-pci,netdev=vlan,mac=5a:94:ef:e4:0c:ee",
+  "-device",
+  "virtio-serial",
+  "-chardev",
+  "socket,path=/var/folders/_7/jgl83rq53398mhq218ghz8w40000gn/T/podman/podman-qemu_ready.sock,server=on,wait=off,id=apodman-qemu_ready",
+  "-device",
+  "virtserialport,chardev=apodman-qemu_ready,name=org.fedoraproject.port.0",
+  "-pidfile",
+  "/var/folders/_7/jgl83rq53398mhq218ghz8w40000gn/T/podman/podman-qemu_vm.pid",
+  "-virtfs",
+  "local,path=/Users,mount_tag=vol0,security_model=none",
+  "-virtfs",
+  "local,path=/private,mount_tag=vol1,security_model=none",
+  "-virtfs",
+  "local,path=/var/folders,mount_tag=vol2,security_model=none",
+  "-drive",
+  "if=virtio,file=/Users/tomdowjr/.local/share/containers/podman/machine/qemu/podman-qemu_fedora-coreos-45.20261118.2.1-qemu.x86_64.qcow2"
+ ],
+ "Rootful": false,
+ "UID": 501,
+ "HostUserModified": false,
+ "IgnitionFilePath": {
+  "Path": "/Users/tomdowjr/.local/config/containers/podman/machine/qemu/podman-qemu.ign"
+ },
+ "ImageStream": "testing",
+ "ImagePath": {
+  "Path": "/Users/tomdowjr/.local/share/containers/podman/machine/qemu/podman-qemu_fedora-coreos-45.20261118.2.1-qemu.x86_64.qcow2"
+ },
+ "Mounts": [
+  {
+   "ReadOnly": false,
+   "Source": "/Users",
+   "Tag": "vol0",
+   "Target": "/mnt/Users",
+   "Type": "9p"
+  },
+  {
+   "ReadOnly": false,
+   "Source": "/private",
+   "Tag": "vol1",
+   "Target": "/mnt/private",
+   "Type": "9p"
+  },
+  {
+   "ReadOnly": false,
+   "Source": "/var/folders",
+   "Tag": "vol2",
+   "Target": "/mnt/var/folders",
+   "Type": "9p"
+  }
+ ],
+ "Name": "podman-qemu",
+ "PidFilePath": {
+  "Path": "/var/folders/_7/jgl83rq53398mhq218ghz8w40000gn/T/podman/podman-qemu_proxy.pid"
+ },
+ "VMPidFilePath": {
+  "Path": "/var/folders/_7/jgl83rq53398mhq218ghz8w40000gn/T/podman/podman-qemu_vm.pid"
+ },
+ "QMPMonitor": {
+  "Address": {
+   "Path": "/var/folders/_7/jgl83rq53398mhq218ghz8w40000gn/T/podman/qmp_podman-qemu.sock"
+  },
+  "Network": "unix",
+  "Timeout": 2000000000
+ },
+ "ReadySocket": {
+  "Path": "/var/folders/_7/jgl83rq53398mhq218ghz8w40000gn/T/podman/podman-qemu_ready.sock"
+ },
+ "CPUs": 4,
+ "DiskSize": 100,
+ "Memory": 2048,
+ "USBs": [],
+ "IdentityPath": "/Users/tomdowjr/.ssh/podman-qemu",
+ "Port": 54590,
+ "RemoteUsername": "core",
+ "Starting": false,
+ "Created": "2026-12-02T01:57:02.135368-08:00",
+ "LastUp": "2026-12-02T02:58:45.126611-08:00"
+}
