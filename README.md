@@ -4,7 +4,7 @@
 
 [ podman Containerfile, Makefile and setup provided by Steven Benner ]
 
-Recorded December 2, 2026. This documents the working setup on this Mac, not a general compatibility guarantee for these older client versions.
+Recorded December 2, 2026. This documents the working setup on this Mac (MacBook Pro, Mid 2015), not a general compatibility guarantee for these older client versions.
 
 ## Repository contents
 
