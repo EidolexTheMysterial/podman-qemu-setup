@@ -169,6 +169,7 @@ ORIG_COWSAY_CMD=$(where cowsay | rg -v "go/bin" | tail -n 1)
 ORIG_COWTHINK_CMD=$(where cowthink | rg -v "go/bin" | tail -n 1)
 ORIG_LS_CMD=$(where ls | tail -n 1)
 
+
 ### plugins
 
 ## https://github.com/ohmyzsh/ohmyzsh/wiki/plugins
@@ -1793,7 +1794,7 @@ function chk_env {
 
     dir_lst=( "$HOME/.local/config/figlet" "$GNEWS_CACHE_DIR" )
 
-    cmd_lst=( "ansifilter" "bat" "broot" "chafa" "choose" "cowsay" "curl" "espeak" "fd" "file" "figlet" "fnm" "fortune" "fzf" "go" "gping" "hackernews-tui" "jq" "lsd" "mcfly" "lolcat" "nano" "ncurses" "neofetch" "nmap" "onefetch" "pandoc" "poppler" "procs" "ripgrep" "rust" "sd" "shellcheck" "yazi" "zoxide" )
+    cmd_lst=( "ansifilter" "bat" "broot" "chafa" "choose" "cowsay" "curl" "espeak" "fd" "file" "figlet" "fnm" "fortune" "fzf" "go" "gping" "hackernews-tui" "jq" "lsd" "mcfly" "lazygit" "lolcat" "nano" "ncurses" "neofetch" "nmap" "onefetch" "pandoc" "poppler" "procs" "ripgrep" "rust" "sd" "shellcheck" "yazi" "zoxide" )
 
     # Termux specific includes and excludes
     trx_lst=( "root-repo" "x11-repo" "autoconf" "automake" "build-essential" "clang" "dnote" "golang" "hnterm" "make" "ncurses-utils" "nodejs" "ruby" "which" "wuzz" )
