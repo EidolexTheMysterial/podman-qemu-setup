@@ -1128,9 +1128,16 @@ function figclock {
     done
 }
 
-
+# countdown from given val and speak "count down complete" at end
+#
+# pass "-d", "--down" to count down from next arg (seconds)
+# pass "-s", "--say" to say each second
+# pass "-m", "--msg" to say the next arg at end instead of default
+# pass "-n", "--norm" to use normal Figlet font
+# pass "-l", "--lol" to use lolcat
+#
 function figtimer {
-    local fig_exec st_str hrs mins secs sp_exec sl_time
+    local fig_exec st_str hrs mins secs sp_exec sl_time end_ph
     local lol_fl cdwn_fl say_fl
 
     fig_exec=(figlets)
@@ -1140,8 +1147,12 @@ function figtimer {
     mins=0
     secs=0
 
+    end_ph="count down complete"
+
     # default to 1 sec delay
     sl_time=1
+
+    # flags
 
     lol_fl=0
     cdwn_fl=0
@@ -1154,29 +1165,31 @@ function figtimer {
         sp_exec=(host-say)
     fi
 
-    if has_flag "$*" 'l' "lol"; then
-        lol_fl=1
-    fi
+    # walk through args
+    while (( $# != 0 )); do
+        if has_flag "$1" 'l' "lol"; then
+            lol_fl=1
+        elif has_flag "$1" 's' "say"; then
+            say_fl=1
 
-    if has_flag "$*" 's' "say"; then
-        say_fl=1
+            # for short countdowns; assume speech takes about 1/2 a sec
+            sl_time=.45
+        elif has_flag "$1" 'm' "msg"; then
+            shift
 
-        # for short countdowns; assume speech takes about 1/2 a sec
-        sl_time=.45
-    fi
+            end_ph="$1"
+        elif has_flag "$1" 'n' "norm"; then
+            fig_exec=(figlet)
+        elif has_flag "$1" 'd' "down"; then
+            cdwn_fl=1
 
-    if has_flag "$*" 'n' "norm"; then
-        fig_exec=(figlet)
-    fi
+            shift
 
-    if has_flag "$*" 'd' "down"; then
-        cdwn_fl=1
+            secs=$1
+        fi
 
         shift
-
-        secs=$1
-    fi
-
+    done
 
     st_str="${CCLR}${CDCUR}${CNL}%B"
 
@@ -1203,7 +1216,7 @@ function figtimer {
         (( secs-- ))
     done
 
-    $sp_exec "count down complete"
+    $sp_exec $end_ph
 
     print ${CECUR}
 }
