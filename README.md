@@ -220,18 +220,81 @@ podman run --rm -v /mnt/Users/tomdowjr/GnollHack:/work:ro \
 
 The `toms-zshrc` directory contains a copy of the container project originally maintained at `/Users/tomdowjr/Dropbox/User Settings/'Nix/pods/toms-zshrc`. The original working files were not moved. The `[api-key]` values in commented URL examples are fake placeholders and are preserved as written.
 
-With `podman-qemu` running, build and launch the environment:
+#### Prerequisites and first launch
+
+The host needs Git, Make, and the Monterey-compatible Podman/QEMU installation described above. Confirm `podman --version` reports the intended client and `podman info` can reach the VM. The container is not another VM: keep `podman-qemu` running while building or using it.
+
+For a new checkout, clone the private repository using an authenticated GitHub account with access:
+
+```sh
+git clone https://github.com/EidolexTheMysterial/podman-qemu-setup.git
+```
+
+The commands below use the existing checkout at `/Users/tomdowjr/podman-qemu-setup`; adjust the path if cloning elsewhere. There is no Makefile at the repository root.
+
+```sh
+podman machine list
+# Only if podman-qemu is stopped:
+podman machine start podman-qemu
+podman system connection default podman-qemu
+podman info
+```
+
+Build and launch the environment:
 
 ```sh
 make -C /Users/tomdowjr/podman-qemu-setup/toms-zshrc build
 make -C /Users/tomdowjr/podman-qemu-setup/toms-zshrc run
 ```
 
-The build installs Arch Linux and AUR packages; review those upstream build recipes before rebuilding. `make run` starts zsh as user `tom`. It uses `--replace`, so running it again removes the previous named container and its container-local changes. Exiting the shell does not stop the Podman VM. Shell history is not persisted across replacement unless separately backed by a volume.
+The build installs Arch Linux and AUR packages; review those upstream build recipes before rebuilding. Internet access is needed for uncached downloads, and an initial build may take considerably longer than a cached rebuild. No Docker alias or `DOCKER_HOST` setting is needed for these Podman commands.
+
+#### Makefile targets
+
+- `make build`: builds `localhost/toms-zshrc:latest` from `Containerfile`, including `zshrc.zsh` as `/home/tom/.zshrc`, then prunes dangling images matching the project's label.
+- `make run`: starts an interactive terminal as user `tom` in `/home/tom`, using container name `toms-zshrc`.
+- `make build run`: builds and then opens the shell.
+- Plain `make`: runs only the default `build` target.
+- `make destroy`: removes the named container, the project image, the local `archlinux:latest` image, and matching dangling images. This deletes container-local data; stop the container and back up anything needed first. The base image may be shared with other projects. The target can fail if a resource is missing or still in use and is not a routine verification command.
+
+Use `make -C /Users/tomdowjr/podman-qemu-setup/toms-zshrc TARGET` from any directory, or change into `toms-zshrc` and run the target there.
+
+#### Shell use and persistence
+
+At the prompt, try `bstat` for the custom environment summary or Ctrl-R for McFly history search. Type `exit` to stop the container's main shell and return to macOS; this does not stop the Podman VM.
+
+`make run` uses `--replace`, so running it again removes the previous named container and its container-local changes. History, initialization caches, and files created in the container are not preserved across replacement by this Makefile. No persistent home volume is configured.
+
+To reopen the existing stopped container without replacing its filesystem:
+
+```sh
+podman start --attach --interactive toms-zshrc
+```
+
+Reopening an old container does not pick up a newly rebuilt image. After editing the repository's `toms-zshrc/zshrc.zsh`, run `make build` and then `make run` to use the update, backing up any container-local work before replacement. Host project files and VM storage are separate; stopping the VM does not synchronize edits made inside the container back into this repository.
+
+#### McFly fix and verification
 
 The custom configuration now creates a missing `HISTFILE` before McFly initializes, with owner-only permissions and without truncating existing history. If the file is not a readable, writable regular file, McFly initialization is skipped with a diagnostic.
 
-Verification on December 3, 2026 confirmed shell syntax validation, successful image rebuild, clean fresh and nested shell startup, history permissions `600`, Ctrl-R bound to McFly, Oh My Zsh theme `muse`, completion, and the custom `bstat` function.
+Verification on December 3, 2026 ran both `make build` and `make run` directly from this repository's `toms-zshrc` directory. The build succeeded using cached layers and produced image `46e015221c77`. The interactive container exited successfully with code `0`, and the repository stayed clean.
+
+Confirmed: user `tom`, working directory `/home/tom`, zsh `5.9.2`, theme `muse`, history permissions `600`, Ctrl-R bound to McFly, completion, the custom `bstat` function, and clean fresh and nested shell startup.
+
+To repeat the checks inside `make run`:
+
+```zsh
+id -un
+pwd
+print -r -- "ZSH_VERSION=$ZSH_VERSION ZSH_THEME=$ZSH_THEME HISTFILE=$HISTFILE"
+stat -c '%a %U %n' "$HISTFILE"
+whence -w compdef bstat mcfly-history-widget mcfly_prompt_command mcfly_exit_logger
+bindkey '^R'
+zsh -i -c 'print REPOSITORY_NESTED_SHELL_OK'
+exit
+```
+
+First-run evalcache notices and McFly's history-import message are expected. Missing-history warnings are not. Cached builds verify reuse of existing layers, not whether today's upstream Arch/AUR packages will still build from scratch. The reported image ID describes the tested build and can change on future rebuilds.
 
 ### Machine lifecycle
 
