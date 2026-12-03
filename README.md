@@ -10,6 +10,7 @@ Recorded December 2, 2026. This documents the working setup on this Mac, not a g
 - `config/containers.conf`: snapshot of the host's provider and default-connection settings.
 - `config/podman-qemu.json`: snapshot of the machine configuration, including the corrected guest mount targets.
 - `config/guest/subuid` and `config/guest/subgid`: intended guest subordinate-ID mappings, including terminating newlines.
+- `toms-zshrc/`: Arch Linux Containerfile, Makefile, and custom zsh configuration with the McFly first-start fix.
 
 These are reference snapshots, not live configuration files or a complete VM backup. Editing them does not change the running machine. Host-specific paths, ports, timestamps, and disk references must be reviewed before reuse; do not copy the machine JSON onto a different installation blindly. The guest mapping files are specific to this VM's `core` account.
 
@@ -214,6 +215,25 @@ podman run --rm -v /mnt/Users/tomdowjr/GnollHack:/work:ro \
 ```
 
 ## Daily operation
+
+### Custom zsh container
+
+The `toms-zshrc` directory contains a copy of the container project originally maintained at `/Users/tomdowjr/Dropbox/User Settings/'Nix/pods/toms-zshrc`. The original working files were not moved. The `[api-key]` values in commented URL examples are fake placeholders and are preserved as written.
+
+With `podman-qemu` running, build and launch the environment:
+
+```sh
+make -C /Users/tomdowjr/podman-qemu-setup/toms-zshrc build
+make -C /Users/tomdowjr/podman-qemu-setup/toms-zshrc run
+```
+
+The build installs Arch Linux and AUR packages; review those upstream build recipes before rebuilding. `make run` starts zsh as user `tom`. It uses `--replace`, so running it again removes the previous named container and its container-local changes. Exiting the shell does not stop the Podman VM. Shell history is not persisted across replacement unless separately backed by a volume.
+
+The custom configuration now creates a missing `HISTFILE` before McFly initializes, with owner-only permissions and without truncating existing history. If the file is not a readable, writable regular file, McFly initialization is skipped with a diagnostic.
+
+Verification on December 3, 2026 confirmed shell syntax validation, successful image rebuild, clean fresh and nested shell startup, history permissions `600`, Ctrl-R bound to McFly, Oh My Zsh theme `muse`, completion, and the custom `bstat` function.
+
+### Machine lifecycle
 
 Use the machine name explicitly for lifecycle commands:
 

@@ -1,0 +1,63 @@
+FROM archlinux:latest
+
+# basic system setup
+RUN pacman --noconfirm -Syu && \
+	pacman --noconfirm -S base-devel git zsh && \
+	chsh --shell /bin/zsh && \
+	useradd --create-home --groups users,wheel --shell /bin/zsh tom && \
+	echo '%wheel ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/wheel && \
+	passwd --delete tom
+
+# install AUR package manager
+RUN git clone https://aur.archlinux.org/trizen.git /tmp/trizen && \
+	chown tom:tom /tmp/trizen && \
+	(cd /tmp/trizen; runuser --user=tom -- makepkg --syncdeps --install --noconfirm) && \
+	rm --recursive --force /tmp/trizen
+
+# programs for custom environment from official repos
+RUN pacman --noconfirm -S \
+		bat \
+		broot \
+		chafa \
+		choose \
+		cowsay \
+		fd \
+		figlet \
+		fnm \
+		fortune-mod \
+		fzf \
+		go \
+		gping \
+		jq \
+		lsd \
+		mcfly \
+		lolcat \
+		nano \
+		nmap \
+		pandoc-cli \
+		poppler \
+		procs \
+		ripgrep \
+		rust \
+		sd \
+		shellcheck \
+		yazi \
+		zoxide
+
+# programs for custom environment from AUR
+RUN runuser --user=tom -- trizen --noedit --noconfirm --skipinteg -S \
+	ansifilter \
+	hackernews_tui \
+	neofetch \
+	oh-my-zsh-git
+
+# set up user home directory
+RUN rm /home/tom/.{bash_logout,bash_profile,bashrc} && \
+	cp --recursive /usr/share/oh-my-zsh /home/tom/.oh-my-zsh && \
+	git clone https://github.com/mroth/evalcache /home/tom/.oh-my-zsh/plugins/evalcache && \
+	git clone https://github.com/Aloxaf/fzf-tab /home/tom/.oh-my-zsh/plugins/fzf-tab && \
+	chown --recursive tom:tom /home/tom
+
+COPY ./zshrc.zsh /home/tom/.zshrc
+
+WORKDIR /home/tom
