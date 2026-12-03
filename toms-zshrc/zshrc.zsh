@@ -1167,25 +1167,25 @@ function figtimer {
 
     # walk through args
     while (( $# != 0 )); do
-        if has_flag "$1" 'l' "lol"; then
-            lol_fl=1
-        elif has_flag "$1" 's' "say"; then
-            say_fl=1
+        if has_flag "$1" 'd' "down"; then
+            cdwn_fl=1
 
-            # for short countdowns; assume speech takes about 1/2 a sec
-            sl_time=.45
+            shift
+
+            secs=$1
+        elif has_flag "$1" 'l' "lol"; then
+            lol_fl=1
         elif has_flag "$1" 'm' "msg"; then
             shift
 
             end_ph="$1"
         elif has_flag "$1" 'n' "norm"; then
             fig_exec=(figlet)
-        elif has_flag "$1" 'd' "down"; then
-            cdwn_fl=1
+        elif has_flag "$1" 's' "say"; then
+            say_fl=1
 
-            shift
-
-            secs=$1
+            # for short countdowns; assume speech takes about 1/2 a sec
+            sl_time=.45
         fi
 
         shift
