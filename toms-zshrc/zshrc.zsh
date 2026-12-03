@@ -1794,13 +1794,14 @@ function chk_env {
 
     dir_lst=( "$HOME/.local/config/figlet" "$GNEWS_CACHE_DIR" )
 
-    cmd_lst=( "ansifilter" "bat" "broot" "chafa" "choose" "cowsay" "curl" "espeak" "fd" "file" "figlet" "fnm" "fortune" "fzf" "go" "gping" "hackernews-tui" "jq" "lsd" "mcfly" "lazygit" "lolcat" "nano" "ncurses" "neofetch" "nmap" "onefetch" "pandoc" "poppler" "procs" "ripgrep" "rust" "sd" "shellcheck" "yazi" "zoxide" )
+    cmd_lst=( "ansifilter" "bat" "broot" "chafa" "choose" "cowsay" "curl" "duf" "dust" "espeak" "fd" "file" "figlet" "fnm" "fortune" "fzf" "go" "gping" "hackernews-tui" "jq" "lsd" "mcfly" "lazygit" "lolcat" "nano" "ncurses" "neofetch" "nmap" "onefetch" "pandoc" "poppler" "procs" "ripgrep" "rust" "sd" "shellcheck" "tmux" "tmux-pasteboard" "yazi" "zoxide" )
 
     # Termux specific includes and excludes
     trx_lst=( "root-repo" "x11-repo" "autoconf" "automake" "build-essential" "clang" "dnote" "golang" "hnterm" "make" "ncurses-utils" "nodejs" "ruby" "which" "wuzz" )
 
     # hnterm and hackernews-tui pull from same src
-    trx_xcl_lst=( "fnm" "go" "hackernews-tui" "lolcat" )
+    # tmux-pasteboard is for legacy support
+    trx_xcl_lst=( "fnm" "go" "hackernews-tui" "lolcat" "tmux-pasteboard" )
 
     # Termux : gem version of lolcat is superior to pip
     trx_gem_lst=( "lolcat" )
