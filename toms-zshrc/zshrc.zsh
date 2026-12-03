@@ -1,4 +1,4 @@
-### tomdowjr's .zshrc - macOS Monterey - 11/28/2026
+### tomdowjr's .zshrc - macOS Monterey - 12/02/2026
 
 
 ### ZSH Startup files: https://zsh.sourceforge.io/Intro/intro_3.html
@@ -12,7 +12,8 @@
 ## ~ NOTES
 ##-----------------------------------------------------------------------------------------
 ##
-## * Algy's ZSH Env for Exploration & Whimsy..... *
+## * Algorythmn's ZSH Env for Exploration & Whimsy..... *
+## (aka https://github.com/EidolexTheMysterial)
 ##
 ##
 ## To first change shell to zsh:
@@ -32,12 +33,15 @@
 ##     https://f-droid.org/en/
 ##     https://f-droid.org/en/packages/com.termux/
 ##
+## +errors for plugins 'hitchhiker' and 'chucknorris' can be ignored on Termux start
+## +('source' cmd for omz is set to redirect stderr to /dev/null)
 ##
 ## +custom funcs and aliases require commands from:
 ##
 ##     https://github.com/ibraheemdev/modern-unix
 ##
 ##  including: bat, choose, fzf, lsd, procs, ripgrep (just install 'em all! ;~)
+##
 ##
 ## +see chk_env() func to setup required dependencies (and some kewl stuff+)
 ##
@@ -174,8 +178,8 @@ ORIG_LS_CMD=$(where ls | tail -n 1)
 # Add wisely, as too many plugins slow down shell startup.
 
 ## plugins from Termux
-# plugins=(aliases common-aliases colored-man-pages colorize dnote emoji-clock evalcache fancy-ctrl-z fzf fzf-tab gh git gnu-utils jsontools npm sudo systemadmin web-search zsh-interactive-cd zsh-navigation-tools zsh-autosuggestions zsh-syntax-highlighting)
-plugins=(aliases brew colored-man-pages colorize common-aliases colored-man-pages dnote emoji-clock evalcache fancy-ctrl-z fnm fzf fzf-tab gh git gnu-utils hitchhiker iterm2 jsontools macos macports npm sudo systemadmin vscode web-search zsh-interactive-cd zsh-navigation-tools zsh-autosuggestions zsh-syntax-highlighting)
+# plugins=(aliases chucknorris common-aliases colored-man-pages colorize dnote emoji-clock evalcache fancy-ctrl-z fzf fzf-tab gh git gnu-utils hitchhiker jsontools npm sudo systemadmin web-search zsh-interactive-cd zsh-navigation-tools zsh-autosuggestions zsh-syntax-highlighting)
+plugins=(aliases brew chucknorris colored-man-pages colorize common-aliases colored-man-pages dnote emoji-clock evalcache fancy-ctrl-z fnm fzf fzf-tab gh git gnu-utils hitchhiker iterm2 jsontools macos macports npm sudo systemadmin vscode web-search zsh-interactive-cd zsh-navigation-tools zsh-autosuggestions zsh-syntax-highlighting)
 
 
 ## to use colorize (ccat, cless):
@@ -184,32 +188,14 @@ plugins=(aliases brew colored-man-pages colorize common-aliases colored-man-page
 # (requires restart on Termux)
 #
 
-
-## to setup zsh-autosuggestions
-#
-# git clone https://github.com/zsh-users/zsh-autosuggestions ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-autosuggestions
-#
-## to upgrade
-#
-# git -C ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-autosuggestions pull
-#
-
-
 ## zsh-interactive-cd uses fzf
+#
+# sudo port install fzf | pkg i fzf
+#
+
 ##
-## sudo port install fzf | pkg i fzf
+## see chk_env()
 ##
-
-
-## to setup zsh-syntax-highlighting:
-#
-# git clone https://github.com/zsh-users/zsh-syntax-highlighting.git ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting
-#
-### to upgrade
-#
-# git -C ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting pull
-#
-
 ## use upg_plugins() to keep custom plugins up to date
 ##
 
@@ -245,7 +231,12 @@ export VISUAL="nano"
 CNL=$'\n'
 # backspace
 CDEL=$'\u08'
-
+# clear screen
+CCLR=$'\033c'
+# disable cursor
+CDCUR='\e[?25l'
+# enable cursor
+CECUR='\e[?25h'
 
 # zsh param-expansion
 # used in log_msg() for time-stamps
@@ -313,7 +304,8 @@ GNEWS_API_KEYFILE="$HOME/.local/gnews.key"
 
 
 # if GNEWS_API_KEYFILE exists, set GNEWS_API_KEY to its contents
-[[ -s $GNEWS_API_KEYFILE ]] && GNEWS_API_KEY=$(cat $GNEWS_API_KEYFILE)
+# $(<file) is faster than: $(cat file)
+[[ -s $GNEWS_API_KEYFILE ]] && GNEWS_API_KEY=$(<$GNEWS_API_KEYFILE)
 
 
 # from: https://emojicombos.com/newspaper-ascii-art
@@ -407,6 +399,7 @@ DA_ANON="
 #
 # from: https://emojicombos.com/cthulhu-ascii-art
 #
+# https://www.cnbc.com/2023/06/12/lovecraft-joshi-shoggoth-ai-meme.html
 #
 DA_CTHULHU="
 ⠀⠀⠀⠀⠀⠀⠀⣠⡤⠶⡄⠀⠀⠀⠀⠀⠀⠀⢠⠶⣦⣀⠀⠀⠀⠀⠀⠀⠀
@@ -1053,7 +1046,7 @@ function ask_yesno {
 }
 
 
-# use bat to display full file, w/o pagination
+# use bat to display full file, w/o pagination (-P)
 #
 # pass "--txt" as 1st arg to add: --strip-ansi=always
 #
@@ -1065,7 +1058,7 @@ function batnp {
         shift
     fi
 
-    bat --pager none $xtra_args "$@"
+    bat -P $xtra_args "$@"
 }
 
 
@@ -1093,6 +1086,115 @@ function figlets {
 }
 
 
+# show current time (HH:MM:SS) via figlets (shadow-font)
+# can run in a seperate win, etc.
+#
+# pass "-n", "--norm" to use normal Figlet font
+# pass "-l", "--lol" to use lolcat
+#
+function figclock {
+    local fig_exec lol_fl st_str
+
+    fig_exec=(figlets)
+    lol_fl=0
+
+    if has_flag "$*" 'l' "lol"; then
+        lol_fl=1
+    fi
+
+    if has_flag "$*" 'n' "norm"; then
+        fig_exec=(figlet)
+    fi
+
+
+    st_str="${CCLR}${CDCUR}${CNL}%B"
+
+    while :; do
+        dt_str=$(print -P "%D\{%H:%M:%S\}")
+
+        if (( lol_fl == 0 )); then
+            print -P "%K{20}${st_str}%F{154}"
+            $fig_exec -- "- $dt_str -"
+        else
+            print -P $st_str
+            $fig_exec -- "- $dt_str -" | lolcat
+            print ${CDCUR}
+        fi
+
+        sleep 1
+    done
+}
+
+
+function figtimer {
+    local fig_exec st_str hrs mins secs sp_exec
+    local lol_fl cdwn_fl say_fl
+
+    fig_exec=(figlets)
+    sp_exec=(espeak)
+
+    hrs=0
+    mins=0
+    secs=0
+
+    lol_fl=0
+    cdwn_fl=0
+    say_fl=0
+
+    if [[ $(uname) == "Darwin" ]]; then
+        sp_exec=(Say)
+    fi
+
+    if has_flag "$*" 'l' "lol"; then
+        lol_fl=1
+    fi
+
+    if has_flag "$*" 'n' "norm"; then
+        fig_exec=(figlet)
+    fi
+
+    if has_flag "$*" 'd' "down"; then
+        cdwn_fl=1
+
+        shift
+
+        secs=$1
+    fi
+
+    if has_flag "$*" 's' "say"; then
+        say_fl=1
+    fi
+
+
+    st_str="${CCLR}${CDCUR}${CNL}%B"
+
+    while (( secs >= 0 )); do
+        dt_str=$(print -P "$secs")
+
+        if (( lol_fl == 0 )); then
+            print -P "%K{20}${st_str}%F{154}"
+            $fig_exec -- "[ $dt_str ]"
+        else
+            print -P $st_str
+            $fig_exec -- "[ $dt_str ]" | lolcat
+            print ${CDCUR}
+        fi
+
+        if (( say_fl == 1 )); then
+            $sp_exec $secs
+        fi
+
+        (( secs-- ))
+
+        sleep 1
+    done
+
+    $sp_exec "count down complete"
+
+    print ${CECUR}
+}
+
+
 # curl 1st arg, piped to chafa with all other args
 #
 # example:
@@ -1108,7 +1210,6 @@ function curl2chafa {
     curl -sL "$url" | chafa "$@"
     print ""
 }
-
 
 
 # pass uname as 1st arg (optional)
@@ -1127,7 +1228,7 @@ function get_hostinfo {
     print "$SHORT_HOST - $env_pgm (${COLUMNS}x${LINES})"
 }
 
-# formats date to mm/dd/yy hh:mm p
+# formats date to mm/dd/yy hh:mm am\pm
 function fmt_date {
     # date -d "2023-01-01 18:00:00" +"%d/%m/%Y %I:%M %p"
     date -d "$1" +"%m/%d/%Y %I:%M %p"
@@ -1690,7 +1791,7 @@ function chk_env {
 
     dir_lst=( "$HOME/.local/config/figlet" "$GNEWS_CACHE_DIR" )
 
-    cmd_lst=( "ansifilter" "bat" "broot" "chafa" "choose" "cowsay" "curl" "fd" "file" "figlet" "fnm" "fortune" "fzf" "go" "gping" "hackernews-tui" "jq" "lsd" "mcfly" "lolcat" "nano" "neofetch" "nmap" "pandoc" "poppler" "procs" "ripgrep" "rust" "sd" "shellcheck" "yazi" "zoxide" )
+    cmd_lst=( "ansifilter" "bat" "broot" "chafa" "choose" "cowsay" "curl" "espeak" "fd" "file" "figlet" "fnm" "fortune" "fzf" "go" "gping" "hackernews-tui" "jq" "lsd" "mcfly" "lolcat" "nano" "ncurses" "neofetch" "nmap" "onefetch" "pandoc" "poppler" "procs" "ripgrep" "rust" "sd" "shellcheck" "yazi" "zoxide" )
 
     # Termux specific includes and excludes
     trx_lst=( "root-repo" "x11-repo" "autoconf" "automake" "build-essential" "clang" "dnote" "golang" "hnterm" "make" "ncurses-utils" "nodejs" "ruby" "which" "wuzz" )
@@ -1781,7 +1882,7 @@ function chk_env {
 
         install_pkgs "$pkg_mgr" $cmd_lst
 
-        log_msg -i "Installing Go Neo-cowsay & Neo-cowthink...."
+        log_msg -i -p "Installing latest Neo-cowsay & Neo-cowthink via Go"
 
         go install github.com/Code-Hex/Neo-cowsay/cmd/v2/cowsay@latest
         go install github.com/Code-Hex/Neo-cowsay/cmd/v2/cowthink@latest
@@ -2760,13 +2861,17 @@ function cowsaylol {
 # pass "-m", "--msg" to set text to output (optional)
 # pass "-i", "--imgs" to select a random img from a set: -i "tux small bunny"
 # pass "--norm" to use normal cowsay output (do not add -n)
-# pass "--fig" to set Figlet mode; add a num to set the column-width (figlet -w [num])
+# pass "--fig" to set Figlet mode; pass num as next arg to set the column-width (figlet -w [num]);
+#              will ignore "-W [num]" cowsay width setting (mutually exclusive)
 # pass "--list" to call: cowsay -l
 # pass "--show-all" to see an example of all cowsay imgs (cowsay -l)
 # pass "--think" to use cowthink
 # pass "--rand" to use a random cowsay img (internal vers; saves img name to CUST_FN_COWLOL_RANDIMG_PATH)
 # pass "--seed" to set a seed for lolcat, or $RANDOM if not provided: --seed 222
 # pass "--neo" to use Neo-cowsay
+# pass "--hiker" to use hitchhiker for fortune
+# pass "--chuck" to use chuck[norris] for fortune
+# pass "--frtfile" to use next arg as fortune-file
 #
 # pass "--" to end arg-processing and assume rest is part of msg
 #
@@ -2783,13 +2888,15 @@ function cowsaylol {
 #
 # cowsaylol "$(print "this\nis\na\ttest")" --seed
 #
+# cowsaylol --fig --seed --rand
+#
 # cowsaylol --help --seed 42
 #
 # cowsaylol -m "Pffffft" -e "><" -T "{}"
 #
 # cowthinklol
 #
-# cowthinklol --neo --rand --super $(wttr)
+# cowthinklol --neo --rand --super "$(wttr)"
 #
 '
 #
@@ -2818,11 +2925,12 @@ function cowsaylol {
         print -l $img_lst
     }
 
-    local cow_exec pr_exec lcat_seed cow_msg cow_args xtra_args img_lst img_xcl_lst lcat_args
+    local cow_exec pr_exec frt_exec lcat_seed cow_msg cow_args xtra_args img_lst img_xcl_lst lcat_args
     local showall_fl norm_fl rand_fl list_fl neo_fl think_fl
 
     cow_exec=($ORIG_COWSAY_CMD)
     pr_exec=(print -r)
+    frt_exec=(fortune)
 
     lcat_seed=42
 
@@ -2912,6 +3020,17 @@ function cowsaylol {
         elif has_flag "$1" '' "neo"; then
             neo_fl=1
 
+        elif has_flag "$1" '' "hiker"; then
+            frt_exec+=($ZSH/plugins/hitchhiker/fortunes/hitchhiker)
+
+        elif has_flag "$1" '' "chuck"; then
+            frt_exec+=($ZSH/plugins/chucknorris/fortunes/chucknorris)
+
+        elif has_flag "$1" '' "frtfile"; then
+            shift
+
+            frt_exec+=($1)
+
         # if arg is a cowsay flag, add it to cow_args
         elif [[ ${1:0:1} == '-' ]]; then
             cow_args+=($1)
@@ -2939,6 +3058,19 @@ function cowsaylol {
             cow_exec=($go_path/cowthink)
         fi
     fi
+
+    lcat_args=(--seed $lcat_seed)
+
+    # detect -h\--help
+    if has_flag "$cow_args" 'h' "help"; then
+        log_msg -i -- "cowsaylol by tomdowjr - cowsay+lolcat w/extras" | lolcat --seed $RANDOM
+
+        show_help | lolcat $lcat_args
+
+        # replace --help w/-h for Neo-cowsay
+        cow_args=(-h)
+    fi
+
 
     ## restore_err
 
@@ -2969,25 +3101,37 @@ function cowsaylol {
         #print -P "$cow_msg"
     fi
 
+
+    # use 'fortune' if no msg set
+    cow_msg="${cow_msg:-$($frt_exec)}"
+
+
+    # --fig and -W [num] are mutually exclusive
+    if [[ $pr_exec =~ "^figlet" ]]; then
+        local new_args foundW_fl
+
+        new_args=()
+        foundW_fl=0
+
+        # rmv -W [num], if present
+        for itm in $cow_args; do
+            if (( foundW_fl == 0 )) && [[ $itm != "-W" ]]; then
+                new_args+=($itm)
+            elif [[ $itm == "-W" ]]; then
+                foundW_fl=1
+            elif (( foundW_fl == 1 )); then
+                foundW_fl=0
+            fi
+        done
+
+        cow_args=$new_args
+
+        # dbg_msg $new_args
+    fi
+
     # if -W or --norm was passed, don't add -n (= disable wrapping\honor all whitespace)
     if (( OVERRIDE_COWSAY_ALWAYS_NORM == 0 && norm_fl == 0 )) && ! has_flag "$cow_args" 'W'; then
         xtra_args=(-n)
-    fi
-
-
-    # use 'fortune' if no msg set
-    cow_msg="${cow_msg:-$(fortune)}"
-
-    lcat_args=(--seed $lcat_seed)
-
-    # detect -h\--help
-    if has_flag "$cow_args" 'h' "help"; then
-        log_msg -i -- "cowsaylol by tomdowjr - cowsay+lolcat w/extras" | lolcat --seed $RANDOM
-
-        show_help | lolcat $lcat_args
-
-        # replace --help w/-h for Neo-cowsay
-        cow_args=(-h)
     fi
 
 
@@ -3027,7 +3171,7 @@ function cowsaylol {
 
     # begin
 
-    # dbg_msg "cow_exec: {$cow_exec} - cow_args: {$cow_args} - pr_exec: $pr_exec"
+    #dbg_msg "cow_exec: {$cow_exec} - cow_args: {$cow_args} - xtra_args: {$xtra_args} - pr_exec: {$pr_exec}"
     #dbg_msg "lcat_args: {$lcat_args}"
 
 
@@ -3451,7 +3595,6 @@ function get_gnews {
 
     log_msg -i -- "loading from: $gnews_file"
 
-    # $(<file) is faster than: cat file
     news_json=$(<$gnews_file)
 
     #print -r $news_json
@@ -3495,11 +3638,13 @@ function get_gnews {
             print "\n"
         else
             print -r $news_json | jq -r $jq_cmd
+            print ""
         fi
 
         return
     elif (( raw_fl == 1 )); then
         print -r $news_json | jq -r
+        print ""
 
         return
     fi
@@ -3848,7 +3993,7 @@ function welcome {
     # seed for cowthinklol
     lcat_seed_arg=(--seed $(( 32767 - $lcat_seed )))
 
-    # coythink cmd : -W set wrap-width, -b Borg-ify
+    # cowthink cmd : -W set wrap-width, -b Borg-ify
     msg_exec=(cowthinklol -W $COLUMNS -b)
 
 
@@ -3942,12 +4087,12 @@ function welcome {
 
             # dbg_msg "wthr_args: $wthr_args -- $*"
 
-            lolfy print -P "%F{82}%B~%b%F{57}{%f %K{19}%F{118}Current conditions:%f%k $(weather $wthr_args) %F{57}}%f%F{82}%B~%b"
+            lolfy print -P "%F{82}%B~%b%F{57}{%f %K{19}%F{118}Current conditions \u2600%f %k $(weather $wthr_args) %F{57}}%f%F{82}%B~%b"
         fi
     fi
 
     if (( short_fl == 0 )); then
-        local dt_cmd dt_str cur_yr hld_start hld_end cur_dt
+        local dt_cmd dt_str cur_yr cur_dt_sec hld_start hld_end
 
         dt_cmd=(date)
 
@@ -4053,7 +4198,9 @@ function test_cust_fns {
     log_msg -p --no-ed-lf -- "--  cowsaylol() Tests  --"
 
     cowsaylol -m "This is a simple test" --seed 42
+    cowsaylol "$(print "this\nis\na\ttest\nw/rand")" --seed --rand
     cowthinklol -m "This is another test w/--rand" -b --seed --rand
+
 
     # pipe tests
     print "          test w/whitespace           " | cowsaylol
@@ -4108,9 +4255,8 @@ function fndy {
     # use current dir if no args
     local dir; dir=${1:-.}
 
-    if (( CUST_FN_FNDY_USESHELL == 0 )) &&[[ $(uname) == "Darwin" ]]; then
+    if (( CUST_FN_FNDY_USESHELL == 0 )) && [[ $(uname) == "Darwin" ]]; then
         # open Finder win w/dir highlighted
-        # default to current dir
         open -R $dir
     elif cmd_exists yazi; then
         # open yazi at specified dir
@@ -4142,6 +4288,9 @@ function here {
 # clear screen and source ~/.zshrc
 function resrc {
     clear
+    # ensure cursor is enabled
+    print ${CECUR}
+
     source ~/.zshrc
 }
 
@@ -4153,7 +4302,7 @@ function reset_env {
     clear
 
     ## recommended way to clear env for OMZ
-    ## alias for exec zsh, which completely restarts the Zsh process
+    ## alias for 'exec zsh', which completely restarts the Zsh process
     omz reload
 }
 
@@ -4301,6 +4450,9 @@ if (( OVERRIDE_COWSAY == 1 )) && ! defined COWSAY_OVERRIDE_DONE; then
     alias cowsay='cowsaylol'
     alias cowthink='cowthinklol'
 
+    # set to wrap at $COLUMNS - 25
+    alias hitchhiker_cow='hitchhiker | cowsay -W $(( COLUMNS - 25 ))'
+
     COWSAY_OVERRIDE_DONE=1
 fi
 
@@ -4330,6 +4482,11 @@ alias wttr='weather -d -s -l -r'
 alias luna="weather --moon"
 
 
+# correct chuck & hitchhiker alias for Termux (rmv "-a"; also works on macOS)
+alias chuck='fortune $ZSH/plugins/chucknorris/fortunes/chucknorris'
+alias hitchhiker='fortune $ZSH/plugins/hitchhiker/fortunes/hitchhiker'
+
+
 # create a clean shell env (ignore global+user config files)
 #
 # from: https://helpful.wiki/zsh/
@@ -4352,6 +4509,7 @@ if defined TERMUX_VERSION && [[ -s "$HOME/termux_games" ]]; then
     alias trx_games="bash $HOME/termux_games/play_games.sh"
 fi
 
+
 # get Brogue Community Edition (Mac/Lin/Win) from:
 #       https://github.com/tmewett/BrogueCE
 #
@@ -4372,17 +4530,8 @@ if cmd_exists fnm; then
 fi
 
 if cmd_exists mcfly; then
-    : "${HISTFILE:=$HOME/.zsh_history}"
-    if [[ ! -e "$HISTFILE" ]]; then
-        (umask 077; : >> "$HISTFILE")
-    fi
-
-    if [[ -f "$HISTFILE" && -r "$HISTFILE" && -w "$HISTFILE" ]]; then
-        _evalcache mcfly init zsh \
-            || eval "$(mcfly init zsh)"
-    else
-        print -u2 -- "McFly initialization skipped: history file is not readable and writable: $HISTFILE"
-    fi
+    _evalcache mcfly init zsh \
+        || eval "$(mcfly init zsh)"
 fi
 
 if cmd_exists zoxide; then
@@ -4474,13 +4623,13 @@ function chk_welcome {
     vscode_fl=0
     has_shown_val=1
 
+    # detect Visual Studio Code shell
     if [[ "$TERM_PROGRAM" == "vscode" ]]; then
         vscode_fl=1
         has_shown_val=2
     fi
 
     if (( ${CUST_FN_WELCOME_SHOWN:-0} != has_shown_val )); then
-        # detect Visual Studio Code shell
         if (( vscode_fl == 0 )); then
             welcome $CUST_FN_WELCOME_ARGS
         else

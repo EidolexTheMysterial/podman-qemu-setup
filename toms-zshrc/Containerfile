@@ -60,4 +60,6 @@ RUN rm /home/tom/.{bash_logout,bash_profile,bashrc} && \
 
 COPY ./zshrc.zsh /home/tom/.zshrc
 
+RUN install --owner=tom --group=tom --mode=600 /dev/null /home/tom/.zsh_history
+
 WORKDIR /home/tom

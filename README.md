@@ -220,6 +220,8 @@ podman run --rm -v /mnt/Users/tomdowjr/GnollHack:/work:ro \
 
 The `toms-zshrc` directory contains a copy of the container project originally maintained at `/Users/tomdowjr/Dropbox/User Settings/'Nix/pods/toms-zshrc`. The original working files were not moved. The `[api-key]` values in commented URL examples are fake placeholders and are preserved as written.
 
+On December 3, 2026, `toms-zshrc/zshrc.zsh` was refreshed from `/Users/tomdowjr/.zshrc`. Host, build-context, and image file SHA256 hashes matched `fac7de8ca783b6d2ce52304f4dd321ba72e75ce0bcdbaaa071291bc453bcf336`. This is a snapshot, not a live link: later host edits require copying the file into the build context and rebuilding.
+
 #### Prerequisites and first launch
 
 The host needs Git, Make, and the Monterey-compatible Podman/QEMU installation described above. Confirm `podman --version` reports the intended client and `podman info` can reach the VM. The container is not another VM: keep `podman-qemu` running while building or using it.
@@ -275,9 +277,9 @@ Reopening an old container does not pick up a newly rebuilt image. After editing
 
 #### McFly fix and verification
 
-The custom configuration now creates a missing `HISTFILE` before McFly initializes, with owner-only permissions and without truncating existing history. If the file is not a readable, writable regular file, McFly initialization is skipped with a diagnostic.
+The newer host configuration is copied unchanged and does not contain the earlier shell-level history-file guard. Instead, the Containerfile prepares `/home/tom/.zsh_history` with owner `tom:tom` and permissions `600` during image creation, before McFly's first startup. This creates empty history in the image; it does not modify existing containers or the host history. If a future volume replaces `/home/tom`, prepare its history file separately.
 
-Verification on December 3, 2026 ran both `make build` and `make run` directly from this repository's `toms-zshrc` directory. The build succeeded using cached layers and produced image `46e015221c77`. The interactive container exited successfully with code `0`, and the repository stayed clean.
+Earlier verification on December 3, 2026 ran both `make build` and `make run` from this repository's `toms-zshrc` directory and produced image `46e015221c77`. After refreshing the host configuration and adding image-level history preparation, `make build` produced `a5a5c91c4dca`. A disposable interactive container and nested shell verified the refreshed image without replacing the existing named container.
 
 Confirmed: user `tom`, working directory `/home/tom`, zsh `5.9.2`, theme `muse`, history permissions `600`, Ctrl-R bound to McFly, completion, the custom `bstat` function, and clean fresh and nested shell startup.
 
@@ -300,14 +302,16 @@ First-run evalcache notices and McFly's history-import message are expected. Mis
 
 On December 3, 2026, the tested image was exported to an OCI archive outside Git:
 
-- Archive: `/Users/tomdowjr/Backups/podman/toms-zshrc-2026-12-03-46e015221c77.oci.tar`
+- Archive: `/Users/tomdowjr/Backups/podman/toms-zshrc-2026-12-03-a5a5c91c4dca.oci.tar`
 - Checksum: the same path with `.sha256` appended.
-- Archive size: `1,965,448,192` bytes (approximately 1.97 GB).
+- Archive size: `1,965,450,240` bytes (approximately 1.97 GB).
 - Image tag: `localhost/toms-zshrc:latest`.
-- Image ID: `46e015221c77f989b767c50d3c4017a61eedce1a9d243861704a83886dfb9899`.
-- Archive SHA256: `39c209733c79d205471ed374a11857d95d030617c7607ba6a9165a0fbce83f6e`.
+- Image ID: `a5a5c91c4dcadf5839a3520150a54fed53037b8336994ec0a198ab8ef4bb034f`.
+- Archive SHA256: `83cb5d8b2e245eab9480d4bc351ac107bf36007ff335bd0a087bf402dd68de9f`.
 
-The OCI archive contains compressed image layers; it is not an outer gzip file. Its permissions were restricted to the owner. Verification checked the OCI layout, manifest references, all 10 blob digests, and the expected image configuration digest. A `podman load` round-trip into the existing image store succeeded; this was not a destructive empty-store or whole-VM recovery test.
+The OCI archive contains compressed image layers; it is not an outer gzip file. Its permissions were restricted to the owner. Verification checked the OCI layout, manifest references, all 11 blob digests, and the expected image configuration digest. A `podman load` round-trip into the existing image store and a disposable container smoke test succeeded; this was not a destructive empty-store or whole-VM recovery test.
+
+The previous archive, `/Users/tomdowjr/Backups/podman/toms-zshrc-2026-12-03-46e015221c77.oci.tar`, and its `.sha256` sidecar remain unchanged as a fallback for the earlier configuration. Its SHA256 is `39c209733c79d205471ed374a11857d95d030617c7607ba6a9165a0fbce83f6e`; it is not the current image.
 
 To recover the image without rebuilding Arch/AUR packages:
 
@@ -316,20 +320,20 @@ To recover the image without rebuilding Arch/AUR packages:
 
 ```sh
 cd /Users/tomdowjr/Backups/podman
-shasum -a 256 -c toms-zshrc-2026-12-03-46e015221c77.oci.tar.sha256
+shasum -a 256 -c toms-zshrc-2026-12-03-a5a5c91c4dca.oci.tar.sha256
 ```
 
 3. Stop if the checksum fails. If it passes, load the archive:
 
 ```sh
-podman load --input /Users/tomdowjr/Backups/podman/toms-zshrc-2026-12-03-46e015221c77.oci.tar
+podman load --input /Users/tomdowjr/Backups/podman/toms-zshrc-2026-12-03-a5a5c91c4dca.oci.tar
 podman image inspect localhost/toms-zshrc:latest --format '{{.Id}}'
 ```
 
 The ID should match the full image ID above. Loading restores the archived tag and can redirect that tag if it currently points to another image; record or preserve any newer image under a separate tag first. If the expected image is loaded but its name is absent, restore the tag explicitly:
 
 ```sh
-podman tag 46e015221c77f989b767c50d3c4017a61eedce1a9d243861704a83886dfb9899 localhost/toms-zshrc:latest
+podman tag a5a5c91c4dcadf5839a3520150a54fed53037b8336994ec0a198ab8ef4bb034f localhost/toms-zshrc:latest
 ```
 
 4. Run a disposable smoke test, then launch the custom environment:
