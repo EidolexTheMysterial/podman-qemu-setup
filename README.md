@@ -296,6 +296,58 @@ exit
 
 First-run evalcache notices and McFly's history-import message are expected. Missing-history warnings are not. Cached builds verify reuse of existing layers, not whether today's upstream Arch/AUR packages will still build from scratch. The reported image ID describes the tested build and can change on future rebuilds.
 
+#### Archived image and recovery
+
+On December 3, 2026, the tested image was exported to an OCI archive outside Git:
+
+- Archive: `/Users/tomdowjr/Backups/podman/toms-zshrc-2026-12-03-46e015221c77.oci.tar`
+- Checksum: the same path with `.sha256` appended.
+- Archive size: `1,965,448,192` bytes (approximately 1.97 GB).
+- Image tag: `localhost/toms-zshrc:latest`.
+- Image ID: `46e015221c77f989b767c50d3c4017a61eedce1a9d243861704a83886dfb9899`.
+- Archive SHA256: `39c209733c79d205471ed374a11857d95d030617c7607ba6a9165a0fbce83f6e`.
+
+The OCI archive contains compressed image layers; it is not an outer gzip file. Its permissions were restricted to the owner. Verification checked the OCI layout, manifest references, all 10 blob digests, and the expected image configuration digest. A `podman load` round-trip into the existing image store succeeded; this was not a destructive empty-store or whole-VM recovery test.
+
+To recover the image without rebuilding Arch/AUR packages:
+
+1. Restore or initialize a compatible Podman/QEMU machine using the setup instructions above. Ensure `podman info` works and there is enough free space on both the host and VM; loading expands the compressed image.
+2. Place the archive and checksum sidecar together on the host. Verify integrity before loading:
+
+```sh
+cd /Users/tomdowjr/Backups/podman
+shasum -a 256 -c toms-zshrc-2026-12-03-46e015221c77.oci.tar.sha256
+```
+
+3. Stop if the checksum fails. If it passes, load the archive:
+
+```sh
+podman load --input /Users/tomdowjr/Backups/podman/toms-zshrc-2026-12-03-46e015221c77.oci.tar
+podman image inspect localhost/toms-zshrc:latest --format '{{.Id}}'
+```
+
+The ID should match the full image ID above. Loading restores the archived tag and can redirect that tag if it currently points to another image; record or preserve any newer image under a separate tag first. If the expected image is loaded but its name is absent, restore the tag explicitly:
+
+```sh
+podman tag 46e015221c77f989b767c50d3c4017a61eedce1a9d243861704a83886dfb9899 localhost/toms-zshrc:latest
+```
+
+4. Run a disposable smoke test, then launch the custom environment:
+
+```sh
+podman run --rm --pull=never --user tom localhost/toms-zshrc:latest \
+  /bin/zsh -f -c 'id -un; zsh --version; test -r /home/tom/.zshrc'
+make -C /Users/tomdowjr/podman-qemu-setup/toms-zshrc run
+```
+
+The smoke test deliberately skips custom startup; repeat the interactive checks in the preceding section to verify McFly and the custom functions. `make run` replaces the old named container, so back up its changes first. Do not run `make build` as part of image-only recovery: rebuilding can replace the archived image tag.
+
+This archive preserves image layers and image configuration only. It excludes changes in the stopped `toms-zshrc` container, shell history created at runtime, named volumes, bind-mounted data, VM configuration, and SSH keys. Save those separately when needed.
+
+Keep the archive and checksum together on another disk or an appropriately protected backup service; this local copy does not protect against loss of the Mac's disk. Treat image archives as potentially sensitive and do not add them to Git.
+
+For future image backups, choose a new filename rather than overwriting this known-working archive, run `podman save --format oci-archive --output NEW_ARCHIVE IMAGE`, and generate and verify a fresh SHA256 sidecar. Record the corresponding full image ID, date, size, and restore-test results.
+
 ### Machine lifecycle
 
 Use the machine name explicitly for lifecycle commands:
