@@ -7,6 +7,8 @@ https://app.warp.dev/conversation/59b747f1-bc8f-49ef-8448-a03c94a54668 ]
 
 [ incorporates https://github.com/EidolexTheMysterial/AZEEAW ]
 
+<img width="863" height="828" alt="iTerm2-podman-AZEEAW" src="https://github.com/user-attachments/assets/afda4a2a-5e6b-47d3-83f6-39ea96e00670" />
+
 Recorded December 2, 2026. This documents the working setup on this Mac (MacBook Pro, Mid 2015), not a general compatibility guarantee for these older client versions.
 
 ## Repository contents
