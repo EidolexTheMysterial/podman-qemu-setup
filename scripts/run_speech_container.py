@@ -28,10 +28,12 @@ def main(argv=None):
     env = os.environ.copy()
     env["HOST_SPEECH_TOKEN"] = token
     env["HOST_SPEECH_URL"] = f"http://host.containers.internal:{args.port}/say"
+    env["HOST_SPEECH_ENABLED"] = "1"
     command = [
         "podman", "run", "--name", args.name, "--replace", "--user", "tom",
         "--interactive", "--tty",
         "--env", "HOST_SPEECH_TOKEN", "--env", "HOST_SPEECH_URL",
+        "--env", "HOST_SPEECH_ENABLED",
         args.image, "/bin/zsh",
     ]
     try:

@@ -28,12 +28,14 @@ class ContainerSpeechTests(unittest.TestCase):
         thread.start()
         env = os.environ.copy()
         env["HOST_SPEECH_TOKEN"] = token
+        env["HOST_SPEECH_ENABLED"] = "1"
         env["HOST_SPEECH_URL"] = (
             f"http://host.containers.internal:{server.server_port}/say"
         )
         base = [
             "podman", "run", "--rm", "--interactive", "--user", "tom",
             "--env", "HOST_SPEECH_TOKEN", "--env", "HOST_SPEECH_URL",
+            "--env", "HOST_SPEECH_ENABLED",
             "localhost/toms-zshrc:latest", "host-say",
         ]
         try:
@@ -44,6 +46,12 @@ class ContainerSpeechTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(spoken, ["Container-to-Mac speech bridge test."])
+            timer = subprocess.run(
+                base[:-1] + ["/bin/zsh", "-ic", "figtimer -d 0 -n -s"],
+                input="", env=env, capture_output=True, text=True, timeout=50,
+            )
+            self.assertEqual(timer.returncode, 0, timer.stderr)
+            self.assertEqual(spoken[1:], ["0", "count down complete"])
             env["HOST_SPEECH_TOKEN"] = secrets.token_urlsafe(32)
             denied = subprocess.run(
                 base + ["Unauthorized request"],
@@ -51,7 +59,7 @@ class ContainerSpeechTests(unittest.TestCase):
             )
             self.assertNotEqual(denied.returncode, 0)
             self.assertIn("Authentication failed", denied.stderr)
-            self.assertEqual(len(spoken), 1)
+            self.assertEqual(len(spoken), 3)
         finally:
             server.shutdown()
             server.server_close()

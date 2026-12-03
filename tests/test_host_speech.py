@@ -83,6 +83,7 @@ class TokenTests(unittest.TestCase):
         self.assertNotIn(TOKEN, " ".join(command))
         self.assertEqual(env["HOST_SPEECH_TOKEN"], TOKEN)
         self.assertEqual(env["HOST_SPEECH_URL"], "http://host.containers.internal:9876/say")
+        self.assertEqual(env["HOST_SPEECH_ENABLED"], "1")
 
 
 class BridgeTests(unittest.TestCase):

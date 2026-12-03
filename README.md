@@ -286,7 +286,7 @@ Use `make run` after rebuilding to create a container from the updated image; re
 
 #### Optional macOS host speech bridge
 
-The image includes `host-say`, a Python standard-library client that sends text to `scripts/host_speech_bridge.py` on the Mac. The helper invokes `/usr/bin/say` on the Mac, so no Linux sound device or audio-server forwarding is needed. This is opt-in: normal `make run` and the existing `figtimer` speech selection are unchanged.
+The image includes `host-say`, a Python standard-library client that sends text to `scripts/host_speech_bridge.py` on the Mac. The helper invokes `/usr/bin/say` on the Mac, so no Linux sound device or audio-server forwarding is needed. This is opt-in: normal `make run` remains unchanged. The current `figtimer` configuration selects `host-say` when `HOST_SPEECH_ENABLED=1`.
 
 Requirements: Python 3.9 or later on the Mac, macOS `/usr/bin/say`, the running QEMU machine, and an image rebuilt with the included `host-say` client. Python is installed explicitly in the image.
 
@@ -311,7 +311,7 @@ Leave that terminal open. In another Mac terminal, launch the speech-enabled con
 make -C toms-zshrc run-speech
 ```
 
-Like `make run`, this replaces the named `toms-zshrc` container and discards its container-local changes. Back up any needed data first. Unlike normal `make run`, the launcher reads the private token file and passes `HOST_SPEECH_TOKEN` and `HOST_SPEECH_URL` in the container's runtime environment, not command arguments or image layers.
+Like `make run`, this replaces the named `toms-zshrc` container and discards its container-local changes. Back up any needed data first. Unlike normal `make run`, the launcher reads the private token file and passes `HOST_SPEECH_TOKEN`, `HOST_SPEECH_URL`, and `HOST_SPEECH_ENABLED=1` in the container's runtime environment, not command arguments or image layers.
 
 Inside the container:
 
@@ -319,6 +319,14 @@ Inside the container:
 host-say "Hello from the container."
 printf '%s' "Countdown complete." | host-say --stdin
 ```
+
+The speech-enabled launcher also sets `HOST_SPEECH_ENABLED=1` for `figtimer`. For example, inside that container:
+
+```zsh
+figtimer -d 3 -n -s
+```
+
+This speaks the countdown ticks and completion message through the Mac helper. It uses the standard Figlet font (`-n`) without requiring the custom Shadow font. Normal `make run` does not inject the bridge token or enable this flag; it retains the Linux speech fallback. A stopped container created before this launcher change must be recreated with `run-speech` to receive the new environment.
 
 The client waits for completion and exits nonzero on failure. Stop the helper with Ctrl-C in its Mac terminal. It is not installed as a background service or configured to start at login. Stop or recreate speech-enabled containers when disabling access, since they retain the runtime token.
 
@@ -342,7 +350,7 @@ Security and limitations:
 - Socket reads time out after 5 seconds, playback after 30 seconds, and client network operations after 40 seconds. There is no retry that could accidentally repeat speech.
 - Text is passed through stdin to a fixed `/usr/bin/say` executable, without a shell or user-provided command options. Request text and credentials are not logged.
 - If the private token file is missing, run `speech-init` once. If the port is busy, choose another with `SPEECH_PORT`. Authentication failures require matching runtime credentials; “busy” means wait until the previous speech finishes. `host-say` under ordinary `make run` fails until explicitly supplied runtime credentials.
-- No sound playback is available merely by installing `espeak-ng`. The bridge handles only explicit `host-say` calls; automatic `figtimer` integration is not included.
+- No sound playback is available merely by installing `espeak-ng`. Explicit `host-say` calls work in speech-enabled containers, and the current `figtimer` uses the bridge there via `HOST_SPEECH_ENABLED=1`. Ordinary containers retain the Linux `espeak` fallback.
 
 Tests run without playing sound:
 
@@ -352,7 +360,9 @@ make -C toms-zshrc test-speech
 make -C toms-zshrc test-speech-container
 ```
 
-The opt-in container test creates a temporary loopback listener, uses the installed client in disposable containers, verifies successful authentication and rejection of a wrong token, and mocks only speech playback. It closes the listener and removes its test containers. These tests do not confirm speaker volume or audible output; the manual `host-say` example above does.
+The opt-in container test creates a temporary loopback listener, uses the installed client in disposable containers, verifies successful authentication and rejection of a wrong token, and mocks only speech playback. It also runs `figtimer -d 0 -n -s` and checks that the bridge receives “0” followed by “count down complete.” It closes the listener and removes its test containers. These tests do not confirm speaker volume or audible output; the manual `host-say` example above does.
+
+On December 3, 2026, all 19 unit tests and the opt-in container integration test passed. The rebuilt bridge-enabled image was `b7831eaa9498`. No persistent token was initialized and no helper listener was left running by these tests.
 
 The existing image archives predate this bridge and do not include `host-say`. No token is needed to run the older non-speech image.
 
