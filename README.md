@@ -1,6 +1,7 @@
 # Podman QEMU setup on macOS Monterey
 
-[ created via Warp v0.2026.11.18.08.17.stable_06 ]
+[ created via Warp v0.2026.11.18.08.17.stable_06 -
+https://app.warp.dev/conversation/59b747f1-bc8f-49ef-8448-a03c94a54668 ]
 
 [ podman Containerfile, Makefile and setup provided by Steven Benner ]
 
