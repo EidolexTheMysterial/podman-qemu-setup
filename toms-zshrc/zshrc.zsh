@@ -1187,9 +1187,11 @@ function figtimer {
             $sp_exec $secs
         fi
 
-        (( secs-- ))
+        if (( secs > 0 )); then
+            sleep 1
+        fi
 
-        sleep 1
+        (( secs-- ))
     done
 
     $sp_exec "count down complete"
