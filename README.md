@@ -1,6 +1,7 @@
 # Podman QEMU setup on macOS Monterey
 
 [ created via Warp v0.2026.11.18.08.17.stable_06 ]
+[ podman Containerfile, Makefile and setup provided by Steven Benner ]
 
 Recorded December 2, 2026. This documents the working setup on this Mac, not a general compatibility guarantee for these older client versions.
 
