@@ -226,6 +226,8 @@ The `toms-zshrc` directory contains a copy of the container project originally m
 
 On December 3, 2026, `toms-zshrc/zshrc.zsh` was refreshed from `/Users/tomdowjr/.zshrc`. Host, build-context, and image file SHA256 hashes matched `fac7de8ca783b6d2ce52304f4dd321ba72e75ce0bcdbaaa071291bc453bcf336`. This is a snapshot, not a live link: later host edits require copying the file into the build context and rebuilding.
 
+Subsequent repository updates, including the `lazygit` environment check, were rebuilt into image `e6312b6a0f05`. Its embedded configuration matches the current source SHA256 `339cdee102f05e7df018552954ed2031b96acb7840e7eadff8c9b80967da5cb7`; the earlier host-snapshot hash above is historical.
+
 #### Prerequisites and first launch
 
 The host needs Git, Make, and the Monterey-compatible Podman/QEMU installation described above. Confirm `podman --version` reports the intended client and `podman info` can reach the VM. The container is not another VM: keep `podman-qemu` running while building or using it.
@@ -285,6 +287,8 @@ The newer host configuration is copied unchanged and does not contain the earlie
 
 Earlier verification on December 3, 2026 ran both `make build` and `make run` from this repository's `toms-zshrc` directory and produced image `46e015221c77`. After refreshing the host configuration and adding image-level history preparation, `make build` produced `a5a5c91c4dca`. A disposable interactive container and nested shell verified the refreshed image without replacing the existing named container.
 
+The latest rebuild, `e6312b6a0f05`, also passed disposable interactive and nested-shell checks. Its archive was reloaded and verified against the repository configuration hash before a successful noninteractive smoke test.
+
 Confirmed: user `tom`, working directory `/home/tom`, zsh `5.9.2`, theme `muse`, history permissions `600`, Ctrl-R bound to McFly, completion, the custom `bstat` function, and clean fresh and nested shell startup.
 
 To repeat the checks inside `make run`:
@@ -306,16 +310,21 @@ First-run evalcache notices and McFly's history-import message are expected. Mis
 
 On December 3, 2026, the tested image was exported to an OCI archive outside Git:
 
-- Archive: `/Users/tomdowjr/Backups/podman/toms-zshrc-2026-12-03-a5a5c91c4dca.oci.tar`
+- Archive: `/Users/tomdowjr/Backups/podman/toms-zshrc-2026-12-03-e6312b6a0f05.oci.tar`
 - Checksum: the same path with `.sha256` appended.
 - Archive size: `1,965,450,240` bytes (approximately 1.97 GB).
 - Image tag: `localhost/toms-zshrc:latest`.
-- Image ID: `a5a5c91c4dcadf5839a3520150a54fed53037b8336994ec0a198ab8ef4bb034f`.
-- Archive SHA256: `83cb5d8b2e245eab9480d4bc351ac107bf36007ff335bd0a087bf402dd68de9f`.
+- Image ID: `e6312b6a0f05f23f7967b366e0cff310c937da19c2f04d29996b0290d587a076`.
+- Archive SHA256: `daf1e211a765006a2deff27888c64d7ca191021521c921eeb43b0c4ebc0aae04`.
 
 The OCI archive contains compressed image layers; it is not an outer gzip file. Its permissions were restricted to the owner. Verification checked the OCI layout, manifest references, all 11 blob digests, and the expected image configuration digest. A `podman load` round-trip into the existing image store and a disposable container smoke test succeeded; this was not a destructive empty-store or whole-VM recovery test.
 
-The previous archive, `/Users/tomdowjr/Backups/podman/toms-zshrc-2026-12-03-46e015221c77.oci.tar`, and its `.sha256` sidecar remain unchanged as a fallback for the earlier configuration. Its SHA256 is `39c209733c79d205471ed374a11857d95d030617c7607ba6a9165a0fbce83f6e`; it is not the current image.
+Both earlier archives and their `.sha256` sidecars remain unchanged as fallbacks in `/Users/tomdowjr/Backups/podman`:
+
+- `toms-zshrc-2026-12-03-a5a5c91c4dca.oci.tar`: SHA256 `83cb5d8b2e245eab9480d4bc351ac107bf36007ff335bd0a087bf402dd68de9f`.
+- `toms-zshrc-2026-12-03-46e015221c77.oci.tar`: SHA256 `39c209733c79d205471ed374a11857d95d030617c7607ba6a9165a0fbce83f6e`.
+
+All three archive checksums passed verification after the latest export. The older archives do not contain the current configuration.
 
 To recover the image without rebuilding Arch/AUR packages:
 
@@ -324,20 +333,20 @@ To recover the image without rebuilding Arch/AUR packages:
 
 ```sh
 cd /Users/tomdowjr/Backups/podman
-shasum -a 256 -c toms-zshrc-2026-12-03-a5a5c91c4dca.oci.tar.sha256
+shasum -a 256 -c toms-zshrc-2026-12-03-e6312b6a0f05.oci.tar.sha256
 ```
 
 3. Stop if the checksum fails. If it passes, load the archive:
 
 ```sh
-podman load --input /Users/tomdowjr/Backups/podman/toms-zshrc-2026-12-03-a5a5c91c4dca.oci.tar
+podman load --input /Users/tomdowjr/Backups/podman/toms-zshrc-2026-12-03-e6312b6a0f05.oci.tar
 podman image inspect localhost/toms-zshrc:latest --format '{{.Id}}'
 ```
 
 The ID should match the full image ID above. Loading restores the archived tag and can redirect that tag if it currently points to another image; record or preserve any newer image under a separate tag first. If the expected image is loaded but its name is absent, restore the tag explicitly:
 
 ```sh
-podman tag a5a5c91c4dcadf5839a3520150a54fed53037b8336994ec0a198ab8ef4bb034f localhost/toms-zshrc:latest
+podman tag e6312b6a0f05f23f7967b366e0cff310c937da19c2f04d29996b0290d587a076 localhost/toms-zshrc:latest
 ```
 
 4. Run a disposable smoke test, then launch the custom environment:
