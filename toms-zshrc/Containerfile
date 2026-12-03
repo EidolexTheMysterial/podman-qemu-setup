@@ -23,6 +23,7 @@ RUN pacman --noconfirm -Syu \
 		cowsay \
                 duf \
                 dust \
+                espeak \
 		fd \
 		figlet \
 		fnm \
