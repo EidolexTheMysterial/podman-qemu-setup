@@ -230,7 +230,7 @@ For a new checkout, clone the private repository using an authenticated GitHub a
 git clone https://github.com/EidolexTheMysterial/podman-qemu-setup.git
 ```
 
-The commands below use the existing checkout at `/Users/tomdowjr/podman-qemu-setup`; adjust the path if cloning elsewhere. There is no Makefile at the repository root.
+The commands below use the existing checkout at `/Users/tomdowjr/Projects/zsh/podman-qemu-setup`; adjust the path if cloning elsewhere. There is no Makefile at the repository root.
 
 ```sh
 podman machine list
@@ -243,8 +243,8 @@ podman info
 Build and launch the environment:
 
 ```sh
-make -C /Users/tomdowjr/podman-qemu-setup/toms-zshrc build
-make -C /Users/tomdowjr/podman-qemu-setup/toms-zshrc run
+make -C /Users/tomdowjr/Projects/zsh/podman-qemu-setup/toms-zshrc build
+make -C /Users/tomdowjr/Projects/zsh/podman-qemu-setup/toms-zshrc run
 ```
 
 The build installs Arch Linux and AUR packages; review those upstream build recipes before rebuilding. Internet access is needed for uncached downloads, and an initial build may take considerably longer than a cached rebuild. No Docker alias or `DOCKER_HOST` setting is needed for these Podman commands.
@@ -257,7 +257,7 @@ The build installs Arch Linux and AUR packages; review those upstream build reci
 - Plain `make`: runs only the default `build` target.
 - `make destroy`: removes the named container, the project image, the local `archlinux:latest` image, and matching dangling images. This deletes container-local data; stop the container and back up anything needed first. The base image may be shared with other projects. The target can fail if a resource is missing or still in use and is not a routine verification command.
 
-Use `make -C /Users/tomdowjr/podman-qemu-setup/toms-zshrc TARGET` from any directory, or change into `toms-zshrc` and run the target there.
+Use `make -C /Users/tomdowjr/Projects/zsh/podman-qemu-setup/toms-zshrc TARGET` from any directory, or change into `toms-zshrc` and run the target there.
 
 #### Shell use and persistence
 
@@ -337,7 +337,7 @@ podman tag 46e015221c77f989b767c50d3c4017a61eedce1a9d243861704a83886dfb9899 loca
 ```sh
 podman run --rm --pull=never --user tom localhost/toms-zshrc:latest \
   /bin/zsh -f -c 'id -un; zsh --version; test -r /home/tom/.zshrc'
-make -C /Users/tomdowjr/podman-qemu-setup/toms-zshrc run
+make -C /Users/tomdowjr/Projects/zsh/podman-qemu-setup/toms-zshrc run
 ```
 
 The smoke test deliberately skips custom startup; repeat the interactive checks in the preceding section to verify McFly and the custom functions. `make run` replaces the old named container, so back up its changes first. Do not run `make build` as part of image-only recovery: rebuilding can replace the archived image tag.
@@ -484,7 +484,7 @@ The `before-mount-fix` JSON backup is useful for comparison, but it contains the
 
 ### Keep the repository current
 
-Repository: `/Users/tomdowjr/podman-qemu-setup`
+Repository: `/Users/tomdowjr/Projects/zsh/podman-qemu-setup`
 
 Remote: https://github.com/EidolexTheMysterial/podman-qemu-setup (private).
 
@@ -496,9 +496,9 @@ After an intentional configuration change:
 4. Review changes before staging or publishing:
 
 ```sh
-git -C /Users/tomdowjr/podman-qemu-setup status --short
-git -C /Users/tomdowjr/podman-qemu-setup --no-pager diff -- README.md config
-git -C /Users/tomdowjr/podman-qemu-setup diff --check
+git -C /Users/tomdowjr/Projects/zsh/podman-qemu-setup status --short
+git -C /Users/tomdowjr/Projects/zsh/podman-qemu-setup --no-pager diff -- README.md config
+git -C /Users/tomdowjr/Projects/zsh/podman-qemu-setup diff --check
 ```
 
 5. Stage only intended files, create a descriptive commit, and push `main` to `origin`. Verify the push succeeded and the working tree is clean. The `.gitignore` is a convenience, not a substitute for reviewing staged contents.
