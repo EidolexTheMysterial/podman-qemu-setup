@@ -4,6 +4,8 @@
 
 [ podman Containerfile, Makefile and setup provided by Steven Benner ]
 
+[ incorporates https://github.com/EidolexTheMysterial/AZEEAW ]
+
 Recorded December 2, 2026. This documents the working setup on this Mac (MacBook Pro, Mid 2015), not a general compatibility guarantee for these older client versions.
 
 ## Repository contents
