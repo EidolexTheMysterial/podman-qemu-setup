@@ -13,7 +13,9 @@
 ##-----------------------------------------------------------------------------------------
 ##
 ## * Algorythmn's ZSH Env for Exploration & Whimsy..... *
-## (aka https://github.com/EidolexTheMysterial)
+##
+## Latest vers available @
+##     https://github.com/EidolexTheMysterial/AZEEAW
 ##
 ##
 ## To first change shell to zsh:
