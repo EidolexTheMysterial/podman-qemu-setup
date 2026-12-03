@@ -1,4 +1,4 @@
-### tomdowjr's .zshrc - macOS Monterey - 12/02/2026
+### tomdowjr's .zshrc - macOS Monterey - 12/03/2026
 
 
 ### ZSH Startup files: https://zsh.sourceforge.io/Intro/intro_3.html
