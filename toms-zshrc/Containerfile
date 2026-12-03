@@ -15,12 +15,14 @@ RUN git clone https://aur.archlinux.org/trizen.git /tmp/trizen && \
 	rm --recursive --force /tmp/trizen
 
 # programs for custom environment from official repos
-RUN pacman --noconfirm -S \
+RUN pacman --noconfirm -Syu \
 		bat \
 		broot \
 		chafa \
 		choose \
 		cowsay \
+                duf \
+                dust \
 		fd \
 		figlet \
 		fnm \
@@ -31,6 +33,7 @@ RUN pacman --noconfirm -S \
 		jq \
 		lsd \
 		mcfly \
+                lazygit \
 		lolcat \
 		nano \
 		nmap \
@@ -41,6 +44,7 @@ RUN pacman --noconfirm -S \
 		rust \
 		sd \
 		shellcheck \
+                tmux \
 		yazi \
 		zoxide
 

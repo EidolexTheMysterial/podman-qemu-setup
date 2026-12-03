@@ -229,7 +229,7 @@ The `toms-zshrc` directory contains a copy of the container project originally m
 
 On December 3, 2026, `toms-zshrc/zshrc.zsh` was refreshed from `/Users/tomdowjr/.zshrc`. Host, build-context, and image file SHA256 hashes matched `fac7de8ca783b6d2ce52304f4dd321ba72e75ce0bcdbaaa071291bc453bcf336`. This is a snapshot, not a live link: later host edits require copying the file into the build context and rebuilding.
 
-Subsequent repository updates, including the `lazygit` environment check, were rebuilt into image `e6312b6a0f05`. Its embedded configuration matches the current source SHA256 `339cdee102f05e7df018552954ed2031b96acb7840e7eadff8c9b80967da5cb7`; the earlier host-snapshot hash above is historical.
+Subsequent repository updates, including the `lazygit` environment check, were rebuilt into image `e6312b6a0f05`. Its embedded configuration matched the source SHA256 at that time, `339cdee102f05e7df018552954ed2031b96acb7840e7eadff8c9b80967da5cb7`; these hashes describe historical snapshots.
 
 #### Prerequisites and first launch
 
@@ -259,6 +259,30 @@ make -C /Users/tomdowjr/Projects/zsh/podman-qemu-setup/toms-zshrc run
 ```
 
 The build installs Arch Linux and AUR packages; review those upstream build recipes before rebuilding. Internet access is needed for uncached downloads, and an initial build may take considerably longer than a cached rebuild. No Docker alias or `DOCKER_HOST` setting is needed for these Podman commands.
+
+#### Additional utilities and Arch package refresh
+
+The official-repository package list now includes `duf`, `dust`, `lazygit`, and `tmux`.
+
+The first rebuild failed while retrieving `haskell-pandoc-3.11-58-x86_64.pkg.tar.zst`: cached package metadata referenced a version no longer available on the mirrors, producing HTTP 404 errors. The package-install step now uses `pacman --noconfirm -Syu` with the package list so database refresh, full system upgrade, and installation happen together. Avoid changing this to `-Sy` followed by package installation without a full upgrade.
+
+The successful rebuild on December 3, 2026 produced image `5b87db4ddc8a312efc8d5ffa075b6900c35d67633f67d777fd273b06fb3b4e60`. A disposable container verified:
+
+- `duf` 0.9.1
+- `dust` 1.2.8
+- `lazygit` 0.67.0
+- `tmux` 3.8
+
+Repeat package verification with:
+
+```sh
+podman run --rm --user tom localhost/toms-zshrc:latest /bin/zsh -f -c \
+  'pacman -Q duf dust lazygit tmux && duf --version && dust --version && lazygit --version && tmux -V'
+```
+
+This build used the working-tree `zshrc.zsh`, which also has separate local changes. The Containerfile/documentation commit does not include those shell edits, so checking out that commit alone is not a byte-for-byte recipe for this image.
+
+Use `make run` after rebuilding to create a container from the updated image; restarting an older container retains its old packages. Back up container-local changes before replacement.
 
 #### Makefile targets
 
@@ -290,7 +314,7 @@ The newer host configuration is copied unchanged and does not contain the earlie
 
 Earlier verification on December 3, 2026 ran both `make build` and `make run` from this repository's `toms-zshrc` directory and produced image `46e015221c77`. After refreshing the host configuration and adding image-level history preparation, `make build` produced `a5a5c91c4dca`. A disposable interactive container and nested shell verified the refreshed image without replacing the existing named container.
 
-The latest rebuild, `e6312b6a0f05`, also passed disposable interactive and nested-shell checks. Its archive was reloaded and verified against the repository configuration hash before a successful noninteractive smoke test.
+The earlier rebuild, `e6312b6a0f05`, also passed disposable interactive and nested-shell checks. Its archive was reloaded and verified against the repository configuration hash before a successful noninteractive smoke test.
 
 Confirmed: user `tom`, working directory `/home/tom`, zsh `5.9.2`, theme `muse`, history permissions `600`, Ctrl-R bound to McFly, completion, the custom `bstat` function, and clean fresh and nested shell startup.
 
@@ -310,6 +334,8 @@ exit
 First-run evalcache notices and McFly's history-import message are expected. Missing-history warnings are not. Cached builds verify reuse of existing layers, not whether today's upstream Arch/AUR packages will still build from scratch. The reported image ID describes the tested build and can change on future rebuilds.
 
 #### Archived image and recovery
+
+The archives below predate the additional-utilities build `5b87db4ddc8a`. Restoring them does not recover that build's newly installed packages. A new archive of the additional-utilities image has not yet been created.
 
 On December 3, 2026, the tested image was exported to an OCI archive outside Git:
 
