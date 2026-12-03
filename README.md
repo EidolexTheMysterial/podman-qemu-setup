@@ -284,6 +284,78 @@ This build used the working-tree `zshrc.zsh`, which also has separate local chan
 
 Use `make run` after rebuilding to create a container from the updated image; restarting an older container retains its old packages. Back up container-local changes before replacement.
 
+#### Optional macOS host speech bridge
+
+The image includes `host-say`, a Python standard-library client that sends text to `scripts/host_speech_bridge.py` on the Mac. The helper invokes `/usr/bin/say` on the Mac, so no Linux sound device or audio-server forwarding is needed. This is opt-in: normal `make run` and the existing `figtimer` speech selection are unchanged.
+
+Requirements: Python 3.9 or later on the Mac, macOS `/usr/bin/say`, the running QEMU machine, and an image rebuilt with the included `host-say` client. Python is installed explicitly in the image.
+
+From the repository root, initialize a credential once and build the image:
+
+```sh
+make -C toms-zshrc speech-init
+make -C toms-zshrc build
+```
+
+`speech-init` creates a randomly generated token at `$HOME/.local/state/podman-host-speech/token`, with a private parent directory and file permissions `600`. It refuses to overwrite an existing credential and never displays its value. Keep it outside the repository. Do not paste tokens into commands or documentation.
+
+In one Mac terminal, start the foreground helper:
+
+```sh
+make -C toms-zshrc speech-bridge
+```
+
+Leave that terminal open. In another Mac terminal, launch the speech-enabled container:
+
+```sh
+make -C toms-zshrc run-speech
+```
+
+Like `make run`, this replaces the named `toms-zshrc` container and discards its container-local changes. Back up any needed data first. Unlike normal `make run`, the launcher reads the private token file and passes `HOST_SPEECH_TOKEN` and `HOST_SPEECH_URL` in the container's runtime environment, not command arguments or image layers.
+
+Inside the container:
+
+```sh
+host-say "Hello from the container."
+printf '%s' "Countdown complete." | host-say --stdin
+```
+
+The client waits for completion and exits nonzero on failure. Stop the helper with Ctrl-C in its Mac terminal. It is not installed as a background service or configured to start at login. Stop or recreate speech-enabled containers when disabling access, since they retain the runtime token.
+
+To change the port, use the same override in both host terminals:
+
+```sh
+make -C toms-zshrc speech-bridge SPEECH_PORT=8766
+make -C toms-zshrc run-speech SPEECH_PORT=8766
+```
+
+`SPEECH_TOKEN_FILE=/absolute/path/to/private/token` can override the credential location for all three speech targets. For rotation, stop the helper, use a new private token-file location with `speech-init`, restart the helper with that file, and recreate clients with the same setting. Old tokens then stop authenticating. Securely retire the old file outside Git after confirming access works.
+
+Security and limitations:
+
+- The helper binds only to `127.0.0.1`, never a LAN address. Container access through `host.containers.internal` was verified with this QEMU/gvproxy setup; do not widen the listener if it fails on another setup.
+- Requests use a high-entropy bearer token and constant-time comparison. Anyone with the token can request speech; it does not uniquely identify this container. Other local processes or containers able to reach the host may attempt connections.
+- Traffic is HTTP without TLS, intended only for this trusted local Mac/VM setup. Do not expose it through proxies, tunnels, forwarded ports, or untrusted networks.
+- Tokens exist in the runtime container configuration/environment and are accessible to users with container-management access. Do not share container inspection output or commit/export a runtime container as a backup without considering credentials.
+- Only `POST /say` with JSON containing a single `text` field is supported. Browser-origin requests, redirects in the client, and proxy environment settings are not supported.
+- Text is limited to 500 characters; request bodies to 8192 bytes. Four request handlers are allowed, with only one playback at a time. Overlapping playback returns HTTP 429 instead of building an unbounded queue; connection overload can be closed immediately.
+- Socket reads time out after 5 seconds, playback after 30 seconds, and client network operations after 40 seconds. There is no retry that could accidentally repeat speech.
+- Text is passed through stdin to a fixed `/usr/bin/say` executable, without a shell or user-provided command options. Request text and credentials are not logged.
+- If the private token file is missing, run `speech-init` once. If the port is busy, choose another with `SPEECH_PORT`. Authentication failures require matching runtime credentials; “busy” means wait until the previous speech finishes. `host-say` under ordinary `make run` fails until explicitly supplied runtime credentials.
+- No sound playback is available merely by installing `espeak-ng`. The bridge handles only explicit `host-say` calls; automatic `figtimer` integration is not included.
+
+Tests run without playing sound:
+
+```sh
+make -C toms-zshrc test-speech
+# Requires the rebuilt image and running Podman VM:
+make -C toms-zshrc test-speech-container
+```
+
+The opt-in container test creates a temporary loopback listener, uses the installed client in disposable containers, verifies successful authentication and rejection of a wrong token, and mocks only speech playback. It closes the listener and removes its test containers. These tests do not confirm speaker volume or audible output; the manual `host-say` example above does.
+
+The existing image archives predate this bridge and do not include `host-say`. No token is needed to run the older non-speech image.
+
 #### Makefile targets
 
 - `make build`: builds `localhost/toms-zshrc:latest` from `Containerfile`, including `zshrc.zsh` as `/home/tom/.zshrc`, then prunes dangling images matching the project's label.

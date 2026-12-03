@@ -41,6 +41,7 @@ RUN pacman --noconfirm -Syu \
 		pandoc-cli \
 		poppler \
 		procs \
+		python \
 		ripgrep \
 		rust \
 		sd \
@@ -64,7 +65,9 @@ RUN rm /home/tom/.{bash_logout,bash_profile,bashrc} && \
 	chown --recursive tom:tom /home/tom
 
 COPY ./zshrc.zsh /home/tom/.zshrc
+COPY ./host-say /usr/local/bin/host-say
 
-RUN install --owner=tom --group=tom --mode=600 /dev/null /home/tom/.zsh_history
+RUN chmod 755 /usr/local/bin/host-say && \
+	install --owner=tom --group=tom --mode=600 /dev/null /home/tom/.zsh_history
 
 WORKDIR /home/tom

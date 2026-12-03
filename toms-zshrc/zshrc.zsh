@@ -1130,7 +1130,7 @@ function figclock {
 
 
 function figtimer {
-    local fig_exec st_str hrs mins secs sp_exec
+    local fig_exec st_str hrs mins secs sp_exec sl_time
     local lol_fl cdwn_fl say_fl
 
     fig_exec=(figlets)
@@ -1140,16 +1140,29 @@ function figtimer {
     mins=0
     secs=0
 
+    # default to 1 sec delay
+    sl_time=1
+
     lol_fl=0
     cdwn_fl=0
     say_fl=0
 
     if [[ $(uname) == "Darwin" ]]; then
         sp_exec=(Say)
+    elif (( ${HOST_SPEECH_ENABLED:-0} == 1 )) && cmd_exists host-say; then
+        # Python bridge created by Warp for podman use
+        sp_exec=(host-say)
     fi
 
     if has_flag "$*" 'l' "lol"; then
         lol_fl=1
+    fi
+
+    if has_flag "$*" 's' "say"; then
+        say_fl=1
+
+        # for short countdowns; assume speech takes about 1/2 a sec
+        sl_time=.45
     fi
 
     if has_flag "$*" 'n' "norm"; then
@@ -1162,10 +1175,6 @@ function figtimer {
         shift
 
         secs=$1
-    fi
-
-    if has_flag "$*" 's' "say"; then
-        say_fl=1
     fi
 
 
@@ -1188,7 +1197,7 @@ function figtimer {
         fi
 
         if (( secs > 0 )); then
-            sleep 1
+            sleep $sl_time
         fi
 
         (( secs-- ))

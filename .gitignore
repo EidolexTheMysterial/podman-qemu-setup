@@ -19,3 +19,7 @@ id_ed25519*
 *.bak
 *.before-mount-fix-*
 *.tmp
+__pycache__/
+*.pyc
+*.token
+.host-speech-token*
