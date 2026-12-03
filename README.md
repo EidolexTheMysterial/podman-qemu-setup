@@ -285,3 +285,85 @@ podman --log-level=debug machine start podman-qemu
 ```
 
 Avoid `podman machine reset` or `podman machine rm` during troubleshooting unless intentionally deleting VM data.
+
+## Ongoing maintenance
+
+### Routine checks
+
+Run these after upgrades, unexpected shutdowns, or changes to PATH:
+
+```sh
+command -v podman
+podman --version
+gvproxy -version
+qemu-system-x86_64 --version
+podman machine list
+podman system connection list
+podman info
+podman system df
+podman machine ssh podman-qemu \
+  'df -h /var; systemctl --failed --no-pager; findmnt -t 9p -o SOURCE,TARGET'
+```
+
+Expected baseline: the host command resolves to `/Users/tomdowjr/.local/bin/podman`, reports 4.9.4, and connects to the rootless `podman-qemu` machine through QEMU. Compare guest server versions with the recorded baseline rather than assuming they never change.
+
+Watch host and guest free space. The 100 GiB virtual disk capacity is not the same as available host storage. Review unused images and volumes individually; do not use broad prune commands without checking which workload data they would remove.
+
+### Backups before changes
+
+1. Record current client, server, QEMU, and gvproxy versions and inventory workloads with `podman ps -a`, `podman images`, and `podman volume ls`.
+2. Back up databases using their application-specific tools. Quiesce or stop workloads before taking filesystem-level volume backups.
+3. Stop `podman-qemu` and confirm it is stopped before copying its disk. Do not copy a live QCOW2 image as a consistency-guaranteed backup.
+4. To capture this VM for same-host recovery, securely back up the active `containers.conf`, the QEMU machine configuration directory (including ignition), its disk, and the matching SSH identity and public key. The relevant paths are listed above. Preserve permissions and use an encrypted backup location outside this Git repository.
+5. Copy host bind-mounted application data separately: it is not contained in the VM disk. Also protect any AppleHV data you still need.
+6. Confirm the backup is readable and record matching configuration/disk versions. Restart the VM and run the smoke test.
+
+Configuration snapshots in Git are not sufficient to restore a machine. Container image exports do not include named-volume or bind-mounted application data either.
+
+### Controlled upgrades
+
+This is a legacy compatibility setup, not a currently supported security baseline. Prefer a supported macOS release and a supported container stack when hardware allows.
+
+- Review minimum macOS requirements and QEMU-provider availability before changing any component. Do not assume a newer Podman client supports this backend.
+- Keep the known-working client in its versioned directory. Test candidate binaries by absolute path before changing `/Users/tomdowjr/.local/bin/podman`; verify release checksums.
+- Review MacPorts QEMU and `gvisor-tap-vsock` updates separately. They are independent of the user-local Podman client.
+- Fedora CoreOS guest updates can change the kernel, Podman server, filesystem behavior, and package layout. Inspect guest update policy and status rather than assuming it is pinned:
+
+```sh
+podman machine ssh podman-qemu \
+  'rpm-ostree status; systemctl status zincati.service --no-pager'
+```
+
+- Back up before updates and schedule any required reboot. Test one component change at a time.
+- After each change, verify default selection, restart, rootless container execution, shared mounts, and your real workloads. Record any client/server version mismatch and compatibility limitations.
+
+### Recovery
+
+If startup fails, inspect machine state and collect debug output using the troubleshooting section before changing configuration. Do not delete the disk or initialize another machine over existing files.
+
+For rollback, stop the VM and retain a copy of the failing state first. Restore a matching disk/configuration backup and the corresponding client version; restoring only the old JSON is not a rollback of guest packages or application data. Keep SSH key permissions restricted. Recovery onto another host requires reviewing absolute paths, ports, credentials, and connection settings rather than blindly restoring this machine JSON.
+
+The `before-mount-fix` JSON backup is useful for comparison, but it contains the old mount targets that failed on this guest. Do not restore it as a presumed working configuration.
+
+### Keep the repository current
+
+Repository: `/Users/tomdowjr/podman-qemu-setup`
+
+Remote: https://github.com/EidolexTheMysterial/podman-qemu-setup (private).
+
+After an intentional configuration change:
+
+1. Update this README with the reason, versions, date, verification results, and any new recovery steps.
+2. Refresh only the reviewed configuration snapshots under `config/` from their live counterparts. If capturing machine JSON, prefer a cleanly stopped VM to avoid transient startup state.
+3. Confirm the guest mapping snapshots still have terminating newlines. Never copy SSH keys, ignition files, disks, tokens, or runtime logs into the repository.
+4. Review changes before staging or publishing:
+
+```sh
+git -C /Users/tomdowjr/podman-qemu-setup status --short
+git -C /Users/tomdowjr/podman-qemu-setup --no-pager diff -- README.md config
+git -C /Users/tomdowjr/podman-qemu-setup diff --check
+```
+
+5. Stage only intended files, create a descriptive commit, and push `main` to `origin`. Verify the push succeeded and the working tree is clean. The `.gitignore` is a convenience, not a substitute for reviewing staged contents.
+
+The standalone `/Users/tomdowjr/README-podman-qemu.md` is the original export; this repository's README is the maintained copy. Neither editing this README nor updating its snapshots changes live Podman settings.
