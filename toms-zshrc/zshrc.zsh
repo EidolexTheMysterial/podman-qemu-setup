@@ -1,4 +1,4 @@
-### tomdowjr's .zshrc - macOS Monterey - 12/03/2026
+### tomdowjr's .zshrc - macOS Monterey - 12/05/2026
 
 
 ### ZSH Startup files: https://zsh.sourceforge.io/Intro/intro_3.html
@@ -1796,8 +1796,8 @@ function chk_env {
     }
 
 
-    local pkg_mgr_ttl pkg_mgr cur_dir dir_lst do_upd cmd_lst trx_lst trx_xcl_lst trx_gem_lst
-    local npm_lst plugin_lst zsh_path plug_path
+    local pkg_mgr_ttl pkg_mgr cur_dir dir_lst do_upd cmd_lst trx_gem_lst npm_lst plugin_lst zsh_path 
+    local plug_path alt_cmd_lsts trx_lst pac_lst xcl_lsts trx_xcl_lst pac_xcl_lst
     local fun_lst trx_fun_lst nms_path trx_games_path
     local mac_fl trx_fl all_fl fun_fl
 
@@ -1820,12 +1820,30 @@ function chk_env {
 
     cmd_lst=( "ansifilter" "bat" "broot" "chafa" "choose" "cowsay" "curl" "duf" "dust" "espeak" "fd" "file" "figlet" "fnm" "fortune" "fzf" "go" "gping" "hackernews-tui" "jq" "lsd" "mcfly" "lazygit" "lolcat" "nano" "ncurses" "neofetch" "nmap" "onefetch" "pandoc" "poppler" "procs" "ripgrep" "rust" "sd" "shellcheck" "tmux" "tmux-pasteboard" "w3m" "yazi" "zoxide" )
 
-    # Termux specific includes and excludes
     trx_lst=( "root-repo" "x11-repo" "autoconf" "automake" "build-essential" "clang" "dnote" "golang" "hnterm" "make" "ncurses-utils" "nodejs" "ruby" "which" "wuzz" )
+
+    pac_lst=( "espeak-ng" "fortune-mod" "pandoc-cli" )
+
+    # create associate-array for alt-lists
+    typeset -A alt_cmd_lsts
+    alt_cmd_lsts=(
+        [termux]=trx_lst
+        [pacman]=pac_lst
+    )
 
     # hnterm and hackernews-tui pull from same src
     # tmux-pasteboard is for legacy support
     trx_xcl_lst=( "fnm" "go" "hackernews-tui" "lolcat" "tmux-pasteboard" )
+
+    pac_xcl_lst=( "ansifilter" "espeak" "fortune" "hackernews-tui" "pandoc" "tmux-pasteboard" )
+
+    # create associate-array for Excludes
+    typeset -A xcl_lsts
+    xcl_lsts=(
+        [termux]=trx_xcl_lst
+        [pacman]=pac_xcl_lst
+    )
+
 
     # Termux : gem version of lolcat is superior to pip
     trx_gem_lst=( "lolcat" )
@@ -1857,10 +1875,21 @@ function chk_env {
         pkg_mgr=(pkg install)
 
         # add Termux cmds
-        cmd_lst=( ${(@)cmd_lst} ${(@)trx_lst} )
+        cmd_lst=( ${(@)cmd_lst} ${(@P)${alt_cmd_lsts[termux]}} )
 
         # rmv Termux exclusions
-        for itm in $trx_xcl_lst; do
+        for itm in ${(P)${xcl_lsts[termux]}}; do
+            cmd_lst=( ${(@)cmd_lst:#$itm} )
+        done
+    elif cmd_exists pacman; then
+        pkg_mgr_ttl="pacman"
+        pkg_mgr=(sudo pacman -S)
+
+        # add Pacman cmds
+        cmd_lst=( ${(@)cmd_lst} ${(@P)${alt_cmd_lsts[pacman]}} )
+
+        # rmv Arch exclusions
+        for itm in ${(P)${xcl_lsts[pacman]}}; do
             cmd_lst=( ${(@)cmd_lst:#$itm} )
         done
     elif [[ "$(uname)" == "Darwin" ]]; then
@@ -2386,6 +2415,7 @@ function chk_updates {
     CUST_FN_CHK_U_SKIP_APT=1
     CUST_FN_CHK_U_SKIP_PKG=0
     CUST_FN_CHK_U_SKIP_BREW=0
+    CUST_FN_CHK_U_SKIP_PACMAN=0
     CUST_FN_CHK_U_SKIP_PORT=0
     CUST_FN_CHK_U_SKIP_NPM=0
 
@@ -2463,7 +2493,7 @@ function chk_updates {
 
     print ""
 
-    ## Termux: apt
+    ## Termux+: apt
 
     if (( CUST_FN_CHK_U_SKIP_APT == 0 )) && cmd_exists apt; then
         if (( CUST_FN_CHK_U_FL_CHKALL == 1 )) || ask_yesno "check apt?"; then
@@ -2523,6 +2553,21 @@ function chk_updates {
 
         print ""
     fi # if cmd_exists pkg
+
+
+    ## Arch: pacman
+
+    if (( CUST_FN_CHK_U_SKIP_PACMAN == 0 )) && cmd_exists pacman; then
+        if (( CUST_FN_CHK_U_FL_CHKALL == 1 )) || ask_yesno "check pacman (will upgrade also)?"; then
+            upd_exec=(pacman -Syu)
+
+            log_msg $log_args -- "$upd_exec"
+            $upd_exec
+
+        fi
+
+        print ""
+    fi # if cmd_exists pacman
 
 
     ## macOS: HomeBrew
