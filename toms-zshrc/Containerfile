@@ -21,9 +21,9 @@ RUN pacman --noconfirm -Syu \
 		chafa \
 		choose \
 		cowsay \
-                duf \
-                dust \
-                espeak-ng \
+		duf \
+		dust \
+		espeak-ng \
 		fd \
 		figlet \
 		fnm \
@@ -34,7 +34,7 @@ RUN pacman --noconfirm -Syu \
 		jq \
 		lsd \
 		mcfly \
-                lazygit \
+		lazygit \
 		lolcat \
 		nano \
 		nmap \
@@ -46,7 +46,8 @@ RUN pacman --noconfirm -Syu \
 		rust \
 		sd \
 		shellcheck \
-                tmux \
+		tmux \
+		w3m \
 		yazi \
 		zoxide
 
