@@ -14,6 +14,9 @@
 ##
 ## * Algorythmn's ZSH Env for Exploration & Whimsy..... *
 ##
+##     "solid rice script; very cool" - S. Benner
+##
+##
 ## Latest vers available @
 ##     https://github.com/EidolexTheMysterial/AZEEAW
 ##
