@@ -1799,8 +1799,8 @@ function chk_env {
     }
 
 
-    local pkg_mgr_ttl pkg_mgr cur_dir dir_lst do_upd cmd_lst trx_gem_lst npm_lst plugin_lst zsh_path 
-    local plug_path alt_cmd_lsts trx_lst pac_lst xcl_lsts trx_xcl_lst pac_xcl_lst
+    local pkg_mgr_ttl pkg_mgr cur_dir dir_lst do_upd cmd_lst trx_gem_lst npm_lst plugin_lst zsh_path
+    local plug_path alt_cmd_lsts xcl_lsts trx_lst pac_lst trx_xcl_lst pac_xcl_lst
     local fun_lst trx_fun_lst nms_path trx_games_path
     local mac_fl trx_fl all_fl fun_fl
 
@@ -1830,7 +1830,7 @@ function chk_env {
     # create associate-array for alt-lists
     typeset -A alt_cmd_lsts
     alt_cmd_lsts=(
-        [termux]=trx_lst
+        [pkg]=trx_lst
         [pacman]=pac_lst
     )
 
@@ -1843,7 +1843,7 @@ function chk_env {
     # create associate-array for Excludes
     typeset -A xcl_lsts
     xcl_lsts=(
-        [termux]=trx_xcl_lst
+        [pkg]=trx_xcl_lst
         [pacman]=pac_xcl_lst
     )
 
@@ -1876,31 +1876,26 @@ function chk_env {
 
         pkg_mgr_ttl="pkg"
         pkg_mgr=(pkg install)
-
-        # add Termux cmds
-        cmd_lst=( ${(@)cmd_lst} ${(@P)${alt_cmd_lsts[termux]}} )
-
-        # rmv Termux exclusions
-        for itm in ${(P)${xcl_lsts[termux]}}; do
-            cmd_lst=( ${(@)cmd_lst:#$itm} )
-        done
     elif cmd_exists pacman; then
         pkg_mgr_ttl="pacman"
         pkg_mgr=(sudo pacman -S)
 
-        # add Pacman cmds
-        cmd_lst=( ${(@)cmd_lst} ${(@P)${alt_cmd_lsts[pacman]}} )
-
-        # rmv Arch exclusions
-        for itm in ${(P)${xcl_lsts[pacman]}}; do
-            cmd_lst=( ${(@)cmd_lst:#$itm} )
-        done
     elif [[ "$(uname)" == "Darwin" ]]; then
         mac_fl=1
 
         pkg_mgr_ttl="'ports"
         pkg_mgr=(sudo port install)
     fi
+
+
+    # add any additional cmds
+    cmd_lst=( ${(@)cmd_lst} ${(@P)${alt_cmd_lsts[$pkg_mgr_ttl]}} )
+
+    # rmv any exclusions
+    for itm in ${(P)${xcl_lsts[$pkg_mgr_ttl]}}; do
+        cmd_lst=( ${(@)cmd_lst:#$itm} )
+    done
+
 
     # check flags
 
