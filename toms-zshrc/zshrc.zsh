@@ -2305,13 +2305,13 @@ function bstat {
 
     print -P "\n$sep_grn\n"
 
+    if cmd_exists dart; then
+        bin_arr+=("$cmd_start Dart_SDK $(dart --version | choose 3)")
+    fi
+
     # gather bin vers
     if cmd_exists flutter; then
         bin_arr+=("$cmd_start $(flutter --version | head -n 1 | choose :1)") &>/dev/null
-    fi
-
-    if cmd_exists dart; then
-        bin_arr+=("$cmd_start Dart_SDK $(dart --version | choose 3)")
     fi
 
     if cmd_exists gem; then
