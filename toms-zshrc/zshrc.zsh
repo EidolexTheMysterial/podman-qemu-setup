@@ -1888,13 +1888,13 @@ function chk_env {
     fi
 
 
-    # add any additional cmds
-    cmd_lst=( ${(@)cmd_lst} ${(@P)${alt_cmd_lsts[$pkg_mgr_ttl]}} )
-
     # rmv any exclusions
     for itm in ${(P)${xcl_lsts[$pkg_mgr_ttl]}}; do
         cmd_lst=( ${(@)cmd_lst:#$itm} )
     done
+
+    # add any additional cmds
+    cmd_lst=( ${(@)cmd_lst} ${(@P)${alt_cmd_lsts[$pkg_mgr_ttl]}} )
 
 
     # check flags
